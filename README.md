@@ -58,7 +58,41 @@ Hệ thống được thiết kế tách biệt 6 container để mô phỏng tr
 
 ---
 
-## 5. Tài liệu quản trị dự án
+## 5. Cấu trúc thư mục Monorepo (`G2-01`)
+
+```text
+BTL-NMTHHT-NHOM05/
+├── academic-service/
+│   ├── app/                  # FastAPI Academic Service (Linh: Sync/Async; Đức: /monitor/*)
+│   └── static/dashboard/     # Demo Dashboard HTML/Tailwind CDN/Vanilla JS (Đức)
+├── finance-service/
+│   └── app/                  # Codebase dùng chung cho finance-api & finance-consumer (Phúc)
+├── shared/                   # Module dùng chung (logger.py JSON Structured Logging - Linh)
+├── infra/
+│   ├── postgres/             # init_academic.sql & init_finance.sql (Linh)
+│   └── rabbitmq/             # rabbitmq.conf & definitions.json (Phúc)
+├── scripts/
+│   └── benchmark/            # Script benchmark asyncio, vẽ 5 biểu đồ & check_env.sh (Đức)
+├── tests/
+│   └── integration/          # Bộ kiểm thử tích hợp tự động pytest (Đức)
+├── docs/
+│   ├── theory/               # Cơ sở lý thuyết (Đức: G1-02; Phúc: G1-03)
+│   ├── architecture/         # Đặc tả API, RabbitMQ topology, metrics & logging (Linh/Phúc)
+│   ├── diagrams/             # Architecture Diagram (Linh) & 5 Sequence Diagrams (Đức)
+│   ├── openapi/              # File openapi-academic.yaml & openapi-finance.yaml (Linh)
+│   ├── evidence/             # CSV, ảnh chụp & 5 biểu đồ 8 kịch bản thực nghiệm (Cả nhóm)
+│   ├── report/               # Báo cáo học thuật .docx & .pdf (Cả nhóm)
+│   ├── slides/               # Bộ slide thuyết trình (Đức)
+│   └── demo/                 # Kịch bản Live Demo, Video backup, QA phản biện (Phúc/Cả nhóm)
+├── .github/                  # PR template & quy chuẩn review
+├── CONTRIBUTING.md           # Quy ước Git, Branching, Commit & Review Rules
+├── KE_HOACH.md               # Kế hoạch 58 đầu việc & 15 Checklist kỹ thuật
+└── README.md
+```
+
+---
+
+## 6. Tài liệu quản trị dự án
 
 - **Kế hoạch tổng thể & 15 Checklist kỹ thuật:** [KE_HOACH.md](./KE_HOACH.md)
 - **Quy ước Git, Branching, Commit & Review Rules:** [CONTRIBUTING.md](./CONTRIBUTING.md)
