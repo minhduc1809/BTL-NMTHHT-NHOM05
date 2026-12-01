@@ -23,21 +23,21 @@
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
 | **Linh** | System Architect & Academic Service | 18 | 23 | 12 | 0 | 0,0% |
 | **Phúc** | Middleware RabbitMQ & Finance Service | 18 | 17 | 16 | 0 | 0,0% |
-| **Đức** | Dashboard, QA Testing, Benchmark & Báo cáo | 18 | 12 | 15 | 0 | 0,0% |
+| **Đức** | Dashboard, QA Testing, Benchmark & Báo cáo | 18 | 12 | 15 | 3 | 16,7% |
 | **Cả nhóm** | Đầu việc chung & Phối hợp nhóm | 4 | 6 | 4 | 0 | 0,0% |
-| **Tổng cộng** | **Toàn bộ dự án** | **58** | **58** | **47** | **0** | **0,0%** |
+| **Tổng cộng** | **Toàn bộ dự án** | **58** | **58** | **47** | **3** | **5,2%** |
 
 ### 1.3. Thống kê Tiến độ theo Giai đoạn Dự án
 
 | Giai đoạn | Tổng đầu việc | Chưa bắt đầu | Đang làm | Đang review | Hoàn thành | % Tiến độ |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Giai đoạn 1:** Lý thuyết & Thiết kế | 10 | 10 | 0 | 0 | 0 | 0,0% |
-| **Giai đoạn 2:** Hạ tầng & Môi trường | 7 | 7 | 0 | 0 | 0 | 0,0% |
+| **Giai đoạn 1:** Lý thuyết & Thiết kế | 10 | 8 | 0 | 0 | 2 | 20,0% |
+| **Giai đoạn 2:** Hạ tầng & Môi trường | 7 | 6 | 0 | 0 | 1 | 14,3% |
 | **Giai đoạn 3:** Lập trình tích hợp | 15 | 15 | 0 | 0 | 0 | 0,0% |
 | **Giai đoạn 4:** Dashboard & Thực nghiệm | 13 | 13 | 0 | 0 | 0 | 0,0% |
 | **Giai đoạn 5:** Báo cáo học thuật | 7 | 7 | 0 | 0 | 0 | 0,0% |
 | **Giai đoạn 6:** Slide & Bảo vệ | 6 | 6 | 0 | 0 | 0 | 0,0% |
-| **Tổng cộng** | **58** | **58** | **0** | **0** | **0** | **0,0%** |
+| **Tổng cộng** | **58** | **55** | **0** | **0** | **3** | **5,2%** |
 
 ---
 
@@ -47,8 +47,8 @@
 
 | Trạng thái | Mã CV | Đầu việc cụ thể | Mô tả chi tiết & Yêu cầu kỹ thuật | Phụ trách | Hỗ trợ / Review | Cách tận dụng AI | Đầu ra cần nộp | Ưu tiên |
 | :---: | :---: | :--- | :--- | :---: | :---: | :--- | :--- | :---: |
-| [ ] | `G1-01` | Chốt Tech Stack chuẩn hóa & quy ước Git | Chốt Python FastAPI (`aio-pika`, `httpx`, `asyncpg`), PostgreSQL, RabbitMQ, HTML/Tailwind/Vanilla JS (không dựng bộ build React); thống nhất quy ước branch/commit GitHub | Đức | Cả nhóm | Nhờ AI sinh template `README`, `.gitignore` và quy ước commit | Repo GitHub + file `README` chuẩn | Cao |
-| [ ] | `G1-02` | Nghiên cứu lý thuyết Middleware & Đồng bộ/Bất đồng bộ | Tổng hợp khái niệm Middleware, Request-Response, Message-Oriented Middleware (MOM), lợi ích tách rời hệ thống (Decoupling) | Đức | Linh | Dùng AI tóm tắt tài liệu chuẩn Enterprise Integration Patterns | Tài liệu nháp phần Cơ sở lý thuyết | Cao |
+| [x] | `G1-01` | Chốt Tech Stack chuẩn hóa & quy ước Git | Chốt Python FastAPI (`aio-pika`, `httpx`, `asyncpg`), PostgreSQL, RabbitMQ, HTML/Tailwind/Vanilla JS (không dựng bộ build React); thống nhất quy ước branch/commit GitHub | Đức | Cả nhóm | Nhờ AI sinh template `README`, `.gitignore` và quy ước commit | Repo GitHub + file `README` chuẩn | Cao |
+| [x] | `G1-02` | Nghiên cứu lý thuyết Middleware & Đồng bộ/Bất đồng bộ | Tổng hợp khái niệm Middleware, Request-Response, Message-Oriented Middleware (MOM), lợi ích tách rời hệ thống (Decoupling) | Đức | Linh | Dùng AI tóm tắt tài liệu chuẩn Enterprise Integration Patterns | Tài liệu nháp phần Cơ sở lý thuyết | Cao |
 | [ ] | `G1-03` | Phân tích 5 thuộc tính chất lượng hệ thống | Trình bày sâu: Tính sẵn sàng, Xác nhận xử lý (ACK/Confirms), Lưu bền vững, Tính nhất quán (Strong vs Eventual), Xử lý lỗi (Timeout/Retry/DLQ) | Phúc | Đức | Nhờ AI lấy ví dụ thực tế so sánh Strong vs Eventual Consistency | Bản phân tích 5 tiêu chí kèm bảng so sánh | Cao |
 | [ ] | `G1-04` | Thiết kế kiến trúc tổng thể 6 container | Thiết kế luồng Sync/Async với 6 container: `academic-service` (kiêm phục vụ Dashboard tĩnh tránh CORS), `finance-api`, `finance-consumer`, `rabbitmq`, `academic-db`, `finance-db` | Linh | Phúc | Dùng AI sinh mã Mermaid cho sơ đồ kiến trúc 6 container | Sơ đồ Architecture Diagram (PNG/SVG) | Cao |
 | [ ] | `G1-05` | Thiết kế hợp đồng API & chuẩn xuất OpenAPI từ FastAPI | Định nghĩa Pydantic schema payload, HTTP status code, timeout cho `POST /api/tuition` & API điều khiển; dùng FastAPI tự sinh OpenAPI 3.0 thay vì viết tay | Linh | Phúc | Dùng AI sinh Pydantic models kèm ví dụ payload chuẩn | File `schemas.py` + tài liệu đặc tả API | Cao |
@@ -64,7 +64,7 @@
 
 | Trạng thái | Mã CV | Đầu việc cụ thể | Mô tả chi tiết & Yêu cầu kỹ thuật | Phụ trách | Hỗ trợ / Review | Cách tận dụng AI | Đầu ra cần nộp | Ưu tiên |
 | :---: | :---: | :--- | :--- | :---: | :---: | :--- | :--- | :---: |
-| [ ] | `G2-01` | Khởi tạo cấu trúc thư mục Monorepo chuẩn Python | Tạo khung dự án gồm `academic-service/` (kèm `static/dashboard`), `finance-service/` (chung codebase cho api & consumer), `scripts/`, `docs/` | Đức | Linh | Nhờ AI gợi ý cấu trúc Monorepo gọn sạch cho FastAPI | Cây thư mục chuẩn trên nhánh `main` | Cao |
+| [x] | `G2-01` | Khởi tạo cấu trúc thư mục Monorepo chuẩn Python | Tạo khung dự án gồm `academic-service/` (kèm `static/dashboard`), `finance-service/` (chung codebase cho api & consumer), `scripts/`, `docs/` | Đức | Linh | Nhờ AI gợi ý cấu trúc Monorepo gọn sạch cho FastAPI | Cây thư mục chuẩn trên nhánh `main` | Cao |
 | [ ] | `G2-02` | Viết `docker-compose.yml` tách 6 container chuẩn thực chiến | Định nghĩa 6 container: `academic-service`, `finance-api`, `finance-consumer` (`restart: always`), `rabbitmq` (cố định `hostname: rabbitmq` & `RABBITMQ_NODENAME=rabbit@rabbitmq`), `academic-db`, `finance-db` | Linh | Phúc | Dùng AI sinh `docker-compose.yml` kèm healthcheck và named volumes | File `docker-compose.yml` chạy ổn định | Cao |
 | [ ] | `G2-03` | Cấu hình RabbitMQ Persistence, Healthcheck & Management UI | Mở port `5672`/`15672`, gắn volume `rabbitmq_data:/var/lib/rabbitmq`, khai báo `rabbitmq.conf`/`definitions.json` và healthcheck `rabbitmq-diagnostics ping` | Phúc | Linh | Nhờ AI viết cấu hình `definitions.json` và kiểm tra quyền volume | RabbitMQ UI truy cập được + Volume bền vững | Cao |
 | [ ] | `G2-04` | Cấu hình khởi tạo tự động 2 PostgreSQL DB & Healthcheck | Gắn `init_academic.sql` và `init_finance.sql` (dùng `TIMESTAMPTZ`, khởi tạo sẵn giá trị mặc định cho `finance_runtime_config`), thêm healthcheck `pg_isready` | Linh | Phúc | Dùng AI kiểm tra lỗi encoding UTF-8 và thứ tự chạy init SQL | 2 DB tự khởi tạo sạch sẽ, sẵn sàng kết nối | Trung bình |
