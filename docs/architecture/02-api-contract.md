@@ -44,12 +44,12 @@ Payload JSON này được sử dụng **đồng nhất** cho cả thân gói ti
 | Method & Path | Mục đích | Request Body | HTTP Status & Trạng thái ghi `academic_db` |
 | :--- | :--- | :--- | :--- |
 | `GET /health` | Kiểm tra sức khỏe container & kết nối `academic_db` | — | `200 OK` (`HealthResponse`) |
-| `POST /academic/tuition/sync` | Gửi yêu cầu tạo học phí **đồng bộ** sang `http://finance-api:8002/api/tuition` (`timeout = 3.0s`, hỗ trợ `sync_retry` tối đa 2 lần cho lỗi mạng/timeout/5xx) | `TuitionCreateRequest` | • `200 OK`: `COMPLETED` (Finance tạo xong hóa đơn)<br/>• `400 Bad Request`: `HTTP_4XX` (dữ liệu nghiệp vụ không hợp lệ, **không retry**)<br/>• `502 Bad Gateway`: `HTTP_5XX` (Finance lỗi nội bộ)<br/>• `503 Service Unavailable`: `CONNECTION_REFUSED` (Finance đang tắt)<br/>• `504 Gateway Timeout`: `TIMEOUT` (Finance phản hồi quá `3.0s`) |
-| `POST /academic/tuition/async` | Gửi yêu cầu tạo học phí **bất đồng bộ** lên RabbitMQ (`connect_robust`, `Publisher Confirms`, `mandatory=True`) | `TuitionCreateRequest` | • `202 Accepted`: `QUEUED` (RabbitMQ đã xác nhận lưu bền vững)<br/>• `503 Service Unavailable`: `PUBLISH_FAILED` (RabbitMQ tắt hoặc tin nhắn unroutable — `CHK-10`) |
+| `POST /academic/tuition/sync` | Gửi yêu cầu tạo học phí **đồng bộ** sang `http://finance-api:8002/api/tuition` (`timeout = 3.0s`, hỗ trợ `sync_retry` tối đa 2 lần cho lỗi mạng/timeout/5xx) | `TuitionCreateRequest` | **Mọi mã HTTP bên dưới đều trả body JSON chuẩn `AcademicTuitionResponse`** (qua `JSONResponse` để Dashboard luôn đọc được `request_id`, `status`, `api_response_time_ms`):<br/>• `200 OK`: `COMPLETED`<br/>• `400 Bad Request`: `HTTP_4XX` (**không retry**)<br/>• `502 Bad Gateway`: `HTTP_5XX`<br/>• `503 Service Unavailable`: `CONNECTION_REFUSED`<br/>• `504 Gateway Timeout`: `TIMEOUT` |
+| `POST /academic/tuition/async` | Gửi yêu cầu tạo học phí **bất đồng bộ** lên RabbitMQ (`connect_robust`, `Publisher Confirms`, `mandatory=True`) | `TuitionCreateRequest` | **Trả body JSON chuẩn `AcademicTuitionResponse`:**<br/>• `202 Accepted`: `QUEUED` (RabbitMQ đã xác nhận lưu bền vững)<br/>• `503 Service Unavailable`: `PUBLISH_FAILED` (RabbitMQ tắt hoặc tin nhắn unroutable — `CHK-10`) |
 | `GET /academic/requests` | Truy xuất danh sách các yêu cầu đã gửi từ `academic_db` (`?limit=100`) | — | `200 OK` (`list[AcademicTuitionResponse]`) |
 | `GET /academic/config` | Đọc cấu hình runtime của Academic (`sync_retry_enabled`, `sync_max_retries`, `sync_timeout_sec`) | — | `200 OK` (`AcademicRuntimeConfig`) |
 | `PATCH /academic/config` | Bật/tắt `sync_retry` hoặc chỉnh timeout từ Dashboard (`CHK-13`) | `AcademicRuntimeConfigPatch` | `200 OK` (`AcademicRuntimeConfig`) |
-| `POST /academic/internal/reset` | Xóa sạch bảng `tuition_requests` và khôi phục `academic_runtime_config` mặc định | — | `200 OK` |
+| `POST /academic/internal/reset` | Xóa sạch bảng `tuition_requests` và khôi phục `academic_runtime_config` mặc định | — | `200 OK` (`ResetSummaryResponse`) |
 
 ### 3.2. Nhóm API Giám sát, Reset 1-Click & Xuất CSV (Đức — `app/routers/monitor.py`)
 
@@ -69,6 +69,6 @@ Payload JSON này được sử dụng **đồng nhất** cho cả thân gói ti
 | `POST /api/tuition` | Tiếp nhận yêu cầu tạo khoản học phí đồng bộ từ Academic | Body: `TuitionMessagePayload` → Trả về: `FinanceSyncResponse` | • `201 Created` (hoặc `200 OK` nếu trùng khi bật Idempotency)<br/>• `400 Bad Request` khi `amount <= 0` hoặc thiếu `student_id`<br/>• `503 Service Unavailable` khi bật giả lập lỗi DB tạm thời |
 | `GET /api/config` | Đọc cấu hình từ bảng `finance_runtime_config` | `FinanceRuntimeConfig` (`artificial_delay_ms`, `simulate_crash_before_ack`, `idempotency_enabled`, `simulate_transient_db_error`) | `200 OK` |
 | `PATCH /api/config` | Cập nhật nóng công tắc Delay / Crash-before-ACK / Idempotency lưu vào `finance_db` | Body: `FinanceRuntimeConfigPatch` → Trả về: `FinanceRuntimeConfig` | `200 OK` |
-| `GET /api/logs` | Trả danh sách `finance_processing_logs` + số lượng hóa đơn cho `/monitor/overview` đối chiếu theo `request_id` | JSON danh sách bản ghi gồm `request_id`, `received_at`, `processed_at`, `redelivered`, `action_result`, `queue_wait_time_ms`, `processing_time_ms`, `e2e_latency_ms` | `200 OK` |
+| `GET /api/logs` | Trả dữ liệu tổng hợp cho `/monitor/overview` đối chiếu theo `request_id` | `FinanceLogsOverviewResponse` (`{"logs": list[FinanceLogEntry], "invoice_count": int}`) | `200 OK` |
 | `GET /api/invoices` | Truy vấn danh sách hóa đơn thực tế trong `tuition_invoices` (đối chứng 2 dòng trùng ở Kịch bản 5 vs 1 dòng ở Kịch bản 6) | Danh sách hóa đơn theo `request_id` / gần nhất | `200 OK` |
-| `POST /api/reset` | Làm sạch `tuition_invoices`, `processed_requests`, `finance_processing_logs` và đặt lại cấu hình mặc định | JSON xác nhận số bản ghi đã xóa | `200 OK` |
+| `POST /api/reset` | Làm sạch `tuition_invoices`, `processed_requests`, `finance_processing_logs` và đặt lại cấu hình mặc định | `ResetSummaryResponse` | `200 OK` |
