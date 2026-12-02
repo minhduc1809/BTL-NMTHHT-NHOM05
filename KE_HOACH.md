@@ -21,23 +21,23 @@
 
 | Người phụ trách | Vai trò chính | Số đầu việc phụ trách | Số việc hỗ trợ / Review | Số việc ưu tiên Cao | Hoàn thành | Tỷ lệ |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| **Linh** | System Architect & Academic Service | 18 | 23 | 12 | 0 | 0,0% |
+| **Linh** | System Architect & Academic Service | 18 | 23 | 12 | 1 | 5,6% |
 | **Phúc** | Middleware RabbitMQ & Finance Service | 18 | 17 | 16 | 0 | 0,0% |
 | **Đức** | Dashboard, QA Testing, Benchmark & Báo cáo | 18 | 12 | 15 | 3 | 16,7% |
 | **Cả nhóm** | Đầu việc chung & Phối hợp nhóm | 4 | 6 | 4 | 0 | 0,0% |
-| **Tổng cộng** | **Toàn bộ dự án** | **58** | **58** | **47** | **3** | **5,2%** |
+| **Tổng cộng** | **Toàn bộ dự án** | **58** | **58** | **47** | **4** | **6,9%** |
 
 ### 1.3. Thống kê Tiến độ theo Giai đoạn Dự án
 
 | Giai đoạn | Tổng đầu việc | Chưa bắt đầu | Đang làm | Đang review | Hoàn thành | % Tiến độ |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Giai đoạn 1:** Lý thuyết & Thiết kế | 10 | 8 | 0 | 0 | 2 | 20,0% |
+| **Giai đoạn 1:** Lý thuyết & Thiết kế | 10 | 7 | 0 | 0 | 3 | 30,0% |
 | **Giai đoạn 2:** Hạ tầng & Môi trường | 7 | 6 | 0 | 0 | 1 | 14,3% |
 | **Giai đoạn 3:** Lập trình tích hợp | 15 | 15 | 0 | 0 | 0 | 0,0% |
 | **Giai đoạn 4:** Dashboard & Thực nghiệm | 13 | 13 | 0 | 0 | 0 | 0,0% |
 | **Giai đoạn 5:** Báo cáo học thuật | 7 | 7 | 0 | 0 | 0 | 0,0% |
 | **Giai đoạn 6:** Slide & Bảo vệ | 6 | 6 | 0 | 0 | 0 | 0,0% |
-| **Tổng cộng** | **58** | **55** | **0** | **0** | **3** | **5,2%** |
+| **Tổng cộng** | **58** | **54** | **0** | **0** | **4** | **6,9%** |
 
 ---
 
@@ -50,7 +50,7 @@
 | [x] | `G1-01` | Chốt Tech Stack chuẩn hóa & quy ước Git | Chốt Python FastAPI (`aio-pika`, `httpx`, `asyncpg`), PostgreSQL, RabbitMQ, HTML/Tailwind/Vanilla JS (không dựng bộ build React); thống nhất quy ước branch/commit GitHub | Đức | Cả nhóm | Nhờ AI sinh template `README`, `.gitignore` và quy ước commit | Repo GitHub + file `README` chuẩn | Cao |
 | [x] | `G1-02` | Nghiên cứu lý thuyết Middleware & Đồng bộ/Bất đồng bộ | Tổng hợp khái niệm Middleware, Request-Response, Message-Oriented Middleware (MOM), lợi ích tách rời hệ thống (Decoupling) | Đức | Linh | Dùng AI tóm tắt tài liệu chuẩn Enterprise Integration Patterns | Tài liệu nháp phần Cơ sở lý thuyết | Cao |
 | [ ] | `G1-03` | Phân tích 5 thuộc tính chất lượng hệ thống | Trình bày sâu: Tính sẵn sàng, Xác nhận xử lý (ACK/Confirms), Lưu bền vững, Tính nhất quán (Strong vs Eventual), Xử lý lỗi (Timeout/Retry/DLQ) | Phúc | Đức | Nhờ AI lấy ví dụ thực tế so sánh Strong vs Eventual Consistency | Bản phân tích 5 tiêu chí kèm bảng so sánh | Cao |
-| [ ] | `G1-04` | Thiết kế kiến trúc tổng thể 6 container | Thiết kế luồng Sync/Async với 6 container: `academic-service` (kiêm phục vụ Dashboard tĩnh tránh CORS), `finance-api`, `finance-consumer`, `rabbitmq`, `academic-db`, `finance-db` | Linh | Phúc | Dùng AI sinh mã Mermaid cho sơ đồ kiến trúc 6 container | Sơ đồ Architecture Diagram (PNG/SVG) | Cao |
+| [x] | `G1-04` | Thiết kế kiến trúc tổng thể 6 container | Thiết kế luồng Sync/Async với 6 container: `academic-service` (kiêm phục vụ Dashboard tĩnh tránh CORS), `finance-api`, `finance-consumer`, `rabbitmq`, `academic-db`, `finance-db` | Linh | Phúc | Dùng AI sinh mã Mermaid cho sơ đồ kiến trúc 6 container | Sơ đồ Architecture Diagram (PNG/SVG) | Cao |
 | [ ] | `G1-05` | Thiết kế hợp đồng API & chuẩn xuất OpenAPI từ FastAPI | Định nghĩa Pydantic schema payload, HTTP status code, timeout cho `POST /api/tuition` & API điều khiển; dùng FastAPI tự sinh OpenAPI 3.0 thay vì viết tay | Linh | Phúc | Dùng AI sinh Pydantic models kèm ví dụ payload chuẩn | File `schemas.py` + tài liệu đặc tả API | Cao |
 | [ ] | `G1-06` | Thiết kế Message Schema & RabbitMQ Topology đầy đủ | Chốt JSON message (`request_id`, `student_id`, `semester`, `amount`, `sent_at` UTC), Direct Exchange, Main Queue, Retry Queue (TTL/`x-death`), DLX & `tuition.dlq` | Phúc | Linh | Nhờ AI rà soát topology tránh vòng lặp vô hạn giữa Retry và DLQ | Tài liệu `rabbitmq-topology.md` | Cao |
 | [ ] | `G1-07` | Thiết kế DB Schema hỗ trợ bật/tắt Idempotency linh hoạt | Bỏ `UNIQUE` cứng trên `tuition_invoices`; tách bảng khóa riêng `processed_requests` (`request_id` PK), bảng `finance_processing_logs` (lưu cờ `redelivered`) và bảng `finance_runtime_config` (lưu cờ cấu hình bền vững trong DB) | Linh | Phúc | Dùng AI sinh script SQL DDL PostgreSQL chuẩn có index tối ưu | File `init_academic.sql` & `init_finance.sql` | Cao |
