@@ -1,0 +1,36 @@
+flowchart TB
+    subgraph ClientZone["Người dùng / Giảng viên chấm bài (Host Machine)"]
+        Browser["Trình duyệt Web<br/>- Demo Dashboard: http://localhost:8001<br/>- RabbitMQ UI: http://localhost:15672"]
+        BenchCLI["Benchmark & Pytest Scripts<br/>(scripts/benchmark, tests/integration)"]
+    end
+
+    subgraph DockerNet["Mạng nội bộ Docker Bridge (btl_net)"]
+        subgraph AcademicZone["Phân hệ Đào tạo (Academic Domain)"]
+            AcademicSvc["Container 1: academic-service<br/>FastAPI :8001<br/>- Phục vụ tĩnh Dashboard (/ tránh CORS)<br/>- Sync Client: httpx (timeout=3s, sync_retry<=2)<br/>- Async Publisher: aio-pika (connect_robust, Confirms, mandatory=True)<br/>- Monitor API: /monitor/overview (timeout 0.4s fallback)"]
+            AcademicDB[("Container 5: academic-db<br/>PostgreSQL 16 (:5433->5432)<br/>Volume: academic_pg_data<br/>Tables: tuition_requests,<br/>academic_runtime_config")]
+        end
+
+        subgraph BrokerZone["Tầng Middleware MOM (RabbitMQ Broker)"]
+            RabbitMQ[["Container 4: rabbitmq<br/>RabbitMQ 3.13 Management (:5672, :15672)<br/>hostname: rabbitmq | NODENAME: rabbit@rabbitmq<br/>Volume: rabbitmq_data<br/>- Direct Exchange: tuition.exchange (durable)<br/>- Main Queue: tuition.queue (durable, delivery_mode=2)<br/>- Retry Queue: tuition.retry (TTL + x-death <= 3)<br/>- Dead Letter: tuition.dlx -> tuition.dlq"]]
+        end
+
+        subgraph FinanceZone["Phân hệ Tài chính (Finance Domain — Chung codebase, tách 2 tiến trình)"]
+            FinanceAPI["Container 2: finance-api<br/>FastAPI :8002<br/>- POST /api/tuition (Sync Receiver)<br/>- GET/PATCH /api/config (Delay/Crash/Idempotency)<br/>- GET /api/logs, /api/invoices, POST /api/reset"]
+            FinanceConsumer["Container 3: finance-consumer<br/>Worker aio-pika (restart: always)<br/>- connect_robust, auto_ack=False, prefetch=1<br/>- Crash-Before-ACK (chỉ khi redelivered=False)<br/>- Idempotency bật/tắt qua processed_requests"]
+            FinanceDB[("Container 6: finance-db<br/>PostgreSQL 16 (:5434->5432)<br/>Volume: finance_pg_data<br/>Tables: tuition_invoices (không UNIQUE cứng),<br/>processed_requests (PK),<br/>finance_processing_logs,<br/>finance_runtime_config")]
+        end
+    end
+
+    Browser -->|"HTTP :8001 (UI, Sync/Async, Monitor)"| AcademicSvc
+    Browser -.->|"HTTP :15672 (Quan sát Queue/DLQ)"| RabbitMQ
+    BenchCLI -->|"150 Concurrent Req / Pytest"| AcademicSvc
+
+    AcademicSvc -->|"asyncpg Pool (TIMESTAMPTZ UTC)"| AcademicDB
+    AcademicSvc ==>|"(1) Nhánh Đồng bộ: HTTP POST /api/tuition"| FinanceAPI
+    AcademicSvc ==>|"(2) Nhánh Bất đồng bộ: AMQP Publish + Confirms"| RabbitMQ
+    AcademicSvc -.->|"Monitor Poll (timeout 0.4s)"| FinanceAPI
+    AcademicSvc -.->|"HTTP API :15672 (timeout 0.4s)"| RabbitMQ
+
+    RabbitMQ ==>|"AMQP Deliver (prefetch=1, manual ACK/NACK)"| FinanceConsumer
+    FinanceAPI -->|"asyncpg Pool (ACID Transaction)"| FinanceDB
+    FinanceConsumer -->|"asyncpg Pool (ACID Transaction)"| FinanceDB
