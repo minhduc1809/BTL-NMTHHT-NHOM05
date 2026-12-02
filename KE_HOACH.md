@@ -21,23 +21,23 @@
 
 | Người phụ trách | Vai trò chính | Số đầu việc phụ trách | Số việc hỗ trợ / Review | Số việc ưu tiên Cao | Hoàn thành | Tỷ lệ |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| **Linh** | System Architect & Academic Service | 18 | 23 | 12 | 2 | 11,1% |
+| **Linh** | System Architect & Academic Service | 18 | 23 | 12 | 3 | 16,7% |
 | **Phúc** | Middleware RabbitMQ & Finance Service | 18 | 17 | 16 | 0 | 0,0% |
 | **Đức** | Dashboard, QA Testing, Benchmark & Báo cáo | 18 | 12 | 15 | 3 | 16,7% |
 | **Cả nhóm** | Đầu việc chung & Phối hợp nhóm | 4 | 6 | 4 | 0 | 0,0% |
-| **Tổng cộng** | **Toàn bộ dự án** | **58** | **58** | **47** | **5** | **8,6%** |
+| **Tổng cộng** | **Toàn bộ dự án** | **58** | **58** | **47** | **6** | **10,3%** |
 
 ### 1.3. Thống kê Tiến độ theo Giai đoạn Dự án
 
 | Giai đoạn | Tổng đầu việc | Chưa bắt đầu | Đang làm | Đang review | Hoàn thành | % Tiến độ |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Giai đoạn 1:** Lý thuyết & Thiết kế | 10 | 6 | 0 | 0 | 4 | 40,0% |
+| **Giai đoạn 1:** Lý thuyết & Thiết kế | 10 | 5 | 0 | 0 | 5 | 50,0% |
 | **Giai đoạn 2:** Hạ tầng & Môi trường | 7 | 6 | 0 | 0 | 1 | 14,3% |
 | **Giai đoạn 3:** Lập trình tích hợp | 15 | 15 | 0 | 0 | 0 | 0,0% |
 | **Giai đoạn 4:** Dashboard & Thực nghiệm | 13 | 13 | 0 | 0 | 0 | 0,0% |
 | **Giai đoạn 5:** Báo cáo học thuật | 7 | 7 | 0 | 0 | 0 | 0,0% |
 | **Giai đoạn 6:** Slide & Bảo vệ | 6 | 6 | 0 | 0 | 0 | 0,0% |
-| **Tổng cộng** | **58** | **53** | **0** | **0** | **5** | **8,6%** |
+| **Tổng cộng** | **58** | **52** | **0** | **0** | **6** | **10,3%** |
 
 ---
 
@@ -54,7 +54,7 @@
 | [x] | `G1-05` | Thiết kế hợp đồng API & chuẩn xuất OpenAPI từ FastAPI | Định nghĩa Pydantic schema payload, HTTP status code, timeout cho `POST /api/tuition` & API điều khiển; dùng FastAPI tự sinh OpenAPI 3.0 thay vì viết tay | Linh | Phúc | Dùng AI sinh Pydantic models kèm ví dụ payload chuẩn | File `schemas.py` + tài liệu đặc tả API | Cao |
 | [ ] | `G1-06` | Thiết kế Message Schema & RabbitMQ Topology đầy đủ | Chốt JSON message (`request_id`, `student_id`, `semester`, `amount`, `sent_at` UTC), Direct Exchange, Main Queue, Retry Queue (TTL/`x-death`), DLX & `tuition.dlq` | Phúc | Linh | Nhờ AI rà soát topology tránh vòng lặp vô hạn giữa Retry và DLQ | Tài liệu `rabbitmq-topology.md` | Cao |
 | [ ] | `G1-07` | Thiết kế DB Schema hỗ trợ bật/tắt Idempotency linh hoạt | Bỏ `UNIQUE` cứng trên `tuition_invoices`; tách bảng khóa riêng `processed_requests` (`request_id` PK), bảng `finance_processing_logs` (lưu cờ `redelivered`) và bảng `finance_runtime_config` (lưu cờ cấu hình bền vững trong DB) | Linh | Phúc | Dùng AI sinh script SQL DDL PostgreSQL chuẩn có index tối ưu | File `init_academic.sql` & `init_finance.sql` | Cao |
-| [ ] | `G1-08` | Chuẩn hóa Múi giờ UTC, Correlation ID & 4 chỉ số độ trễ | Quy định dùng `TIMESTAMPTZ` (UTC ISO-8601 độ chính xác ms) chống lệch giờ +7; gắn `request_id` xuyên suốt log; định nghĩa 4 chỉ số: API Response Time, Queue Wait Time, Processing Time, E2E Latency | Linh | Đức | Nhờ AI rà soát công thức tính 4 mốc thời gian không bị âm/lệch | Tài liệu `metrics-and-logging-spec.md` | Cao |
+| [x] | `G1-08` | Chuẩn hóa Múi giờ UTC, Correlation ID & 4 chỉ số độ trễ | Quy định dùng `TIMESTAMPTZ` (UTC ISO-8601 độ chính xác ms) chống lệch giờ +7; gắn `request_id` xuyên suốt log; định nghĩa 4 chỉ số: API Response Time, Queue Wait Time, Processing Time, E2E Latency | Linh | Đức | Nhờ AI rà soát công thức tính 4 mốc thời gian không bị âm/lệch | Tài liệu `metrics-and-logging-spec.md` | Cao |
 | [ ] | `G1-09` | Vẽ 5 Sơ đồ tuần tự (Sequence Diagrams) | Vẽ luồng: (1) Sync bình thường, (2) Sync khi Finance sập/retry, (3) Async khi Finance sập/bật lại, (4) Async crash trước ACK + Idempotency, (5) Poison Message đẩy sang DLQ | Đức | Linh | Dùng AI sinh mã Mermaid Sequence Diagram sắc nét | 5 ảnh Sequence Diagram chuẩn báo cáo | Trung bình |
 | [ ] | `G1-10` | Rà soát, lập Ma trận bám sát đề bài & Design Freeze | Đối chiếu 100% yêu cầu Chủ đề 06 với bản thiết kế để chốt schema, API, topology trước khi lập trình | Cả nhóm | Cả nhóm | Dùng AI kiểm tra lỗ hổng logic toàn bộ thiết kế Giai đoạn 1 | Biên bản chốt thiết kế + Ma trận yêu cầu | Cao |
 
