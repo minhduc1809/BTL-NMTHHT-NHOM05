@@ -17,7 +17,7 @@ def _ensure_utc(value: datetime | str) -> datetime:
     elif isinstance(value, datetime):
         parsed = value
     else:
-        raise TypeError(f"Expected datetime or ISO-8601 string, got {type(value)!r}")
+        raise ValueError(f"Expected datetime or ISO-8601 string, got {type(value)!r}")
 
     if parsed.tzinfo is None:
         return parsed.replace(tzinfo=timezone.utc)
@@ -81,11 +81,15 @@ class TuitionCreateRequest(BaseModel):
         }
     )
 
-    student_id: str = Field(default="B22DCCN001", description="Student identifier")
-    student_name: str = Field(default="Nguyen Van An", description="Student full name")
-    semester: str = Field(default="2026-1", description="Academic semester code")
+    student_id: str = Field(
+        default="",
+        max_length=32,
+        description="Student identifier (defaults to empty string when omitted to allow Scenario 7 poison test)",
+    )
+    student_name: str = Field(default="Nguyen Van An", max_length=120, description="Student full name")
+    semester: str = Field(default="2026-1", max_length=20, description="Academic semester code")
     credits: int = Field(default=15, description="Registered credit count")
-    amount: Decimal = Field(description="Tuition amount in VND")
+    amount: Decimal = Field(max_digits=14, decimal_places=2, description="Tuition amount in VND")
     sync_retry: bool | None = Field(
         default=None,
         description="Optional per-request override for synchronous retry (CHK-13)",
@@ -181,3 +185,38 @@ class HealthResponse(BaseModel):
     status: str = "healthy"
     service: str
     timestamp: UtcDatetime
+
+
+class FinanceLogEntry(BaseModel):
+    """Single row from finance_db.finance_processing_logs exposed by GET /api/logs."""
+
+    log_id: int | None = None
+    request_id: UUID
+    channel: IntegrationMode
+    redelivered: bool = False
+    retry_attempt: int = 0
+    idempotency_enabled: bool = True
+    action_result: FinanceProcessAction
+    error_detail: str | None = None
+    sent_at: UtcDatetime | None = None
+    received_at: UtcDatetime
+    processed_at: UtcDatetime
+    queue_wait_time_ms: float | None = None
+    processing_time_ms: float
+    e2e_latency_ms: float | None = None
+
+
+class FinanceLogsOverviewResponse(BaseModel):
+    """Canonical payload returned by Finance GET /api/logs for /monitor/overview."""
+
+    logs: list[FinanceLogEntry] = Field(default_factory=list)
+    invoice_count: int = 0
+
+
+class ResetSummaryResponse(BaseModel):
+    """Canonical response returned by POST /academic/internal/reset and POST /api/reset."""
+
+    service: str
+    cleared_rows: int = 0
+    config_reset: bool = True
+

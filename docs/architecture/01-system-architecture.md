@@ -57,7 +57,7 @@ Toàn bộ hệ thống được đóng gói thành **6 Docker containers** ch�
 - Để cả `academic-service`, `finance-api` và `finance-consumer` đều tái sử dụng trực tiếp gói Python dùng chung `shared/` (`shared/schemas.py` và `shared/logger.py`) mà không phải nhân bản file sang hai nơi, `docker-compose.yml` quy định thống nhất:
   - `build.context: .` (thư mục gốc `BTL-NMTHHT-NHOM05/`)
   - `build.dockerfile: academic-service/Dockerfile` (đối với Academic) và `finance-service/Dockerfile` (đối với Finance).
-  - Trong cả 2 `Dockerfile` (`G2-05` do Phúc phụ trách), chỉ cần `COPY shared /app/shared` cùng mã nguồn dịch vụ tương ứng vào `/app`.
+  - Trong cả 2 `Dockerfile` (`G2-05` do Phúc phụ trách), đặt `WORKDIR /app` và `ENV PYTHONPATH=/app`, sau đó `COPY shared /app/shared` cùng mã nguồn dịch vụ tương ứng vào `/app` để lệnh `from shared.schemas import ...` phân giải trực tiếp.
 
 ### 3.5. Khởi động Chống Race Condition & Tự động Kết nối lại (`CHK-09`)
 - Các container cơ sở dữ liệu và broker đều khai báo `healthcheck` tường minh (`pg_isready` cho PostgreSQL, `rabbitmq-diagnostics -q ping` cho RabbitMQ).

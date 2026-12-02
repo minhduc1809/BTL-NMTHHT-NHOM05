@@ -40,7 +40,7 @@ Từ 5 mốc trên, **4 chỉ số độ trễ** hiển thị trên Dashboard (`
 | 1 | **API Response Time** | `api_response_time_ms` | $(t_{\text{resp}} - t_{\text{sent}}) \times 1000$ | $(t_{\text{confirm}} - t_{\text{sent}}) \times 1000$ | Thời gian người dùng / luồng gọi phía `Academic` phải chờ trước khi được giải phóng. Ở nhánh `ASYNC`, chỉ tốn vài ms để Broker xác nhận lưu hàng đợi. |
 | 2 | **Queue Wait Time** | `queue_wait_time_ms` | `0.0` *(không qua hàng đợi MOM)* | $(t_{\text{recv}} - t_{\text{sent}}) \times 1000$ | Thời gian thông điệp nằm đợi trong `tuition.queue` (tăng cao khi Finance tạm dừng ở Kịch bản 2 hoặc khi đệm tải 150 req ở Kịch bản 4). |
 | 3 | **Processing Time** | `processing_time_ms` | $(t_{\text{proc}} - t_{\text{recv}}) \times 1000$ | $(t_{\text{proc}} - t_{\text{recv}}) \times 1000$ | Thời gian thực thi nội tại ở tầng `Finance` (gồm độ trễ mô phỏng `artificial_delay_ms` + thời gian ghi CSDL). |
-| 4 | **End-to-End Latency** | `e2e_latency_ms` | $(t_{\text{resp}} - t_{\text{sent}}) \times 1000$ | $(t_{\text{proc}} - t_{\text{sent}}) \times 1000$ | Tổng thời gian đầu-cuối từ lúc yêu cầu phát sinh tại `Academic` cho đến khi khoản học phí thực sự đạt trạng thái nhất quán trong hệ thống. |
+| 4 | **End-to-End Latency** | `e2e_latency_ms` | $(t_{\text{resp}} - t_{\text{sent}}) \times 1000$ *(số đo chuẩn tại Academic)* | $(t_{\text{proc}} - t_{\text{sent}}) \times 1000$ | Tổng thời gian đầu-cuối từ lúc yêu cầu phát sinh tại `Academic` cho đến khi hoàn tất vòng giao dịch. *(Ghi chú: trường `FinanceSyncResponse.e2e_latency_ms` đo tại Finance tới lúc commit DB $(t_{\text{proc}} - t_{\text{sent}})$, còn cột `e2e_latency_ms` trên Dashboard/CSV ở nhánh `SYNC` dùng giá trị toàn trình đo tại Academic để bao gồm cả chiều HTTP trả về và các lần `sync_retry` nếu có).* |
 
 ---
 
@@ -74,5 +74,5 @@ Mọi container Python (`academic-service`, `finance-api`, `finance-consumer`) g
 ```
 
 ### Danh mục Tên Sự kiện (`event`) Chuẩn hóa
-- **Phía `academic-service`:** `TUITION_SYNC_SENT`, `TUITION_SYNC_RETRYING`, `TUITION_SYNC_COMPLETED`, `TUITION_SYNC_FAILED`, `TUITION_ASYNC_PUBLISHED`, `PUBLISH_FAILED`, `RUNTIME_CONFIG_UPDATED`.
+- **Phía `academic-service`:** `TUITION_SYNC_SENT`, `TUITION_SYNC_RETRYING`, `TUITION_SYNC_COMPLETED`, `TUITION_SYNC_FAILED`, `TUITION_ASYNC_QUEUED`, `PUBLISH_FAILED`, `RUNTIME_CONFIG_UPDATED`.
 - **Phía `finance-api` & `finance-consumer`:** `TUITION_RECEIVED`, `TUITION_PROCESSED`, `DUPLICATE_SKIPPED`, `VALIDATION_REJECTED`, `TRANSIENT_ERROR_RETRY`, `CRASH_BEFORE_ACK_TRIGGERED`.

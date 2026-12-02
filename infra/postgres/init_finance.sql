@@ -12,7 +12,7 @@ SET TIME ZONE 'UTC';
 CREATE TABLE IF NOT EXISTS tuition_invoices (
     invoice_id BIGSERIAL PRIMARY KEY,
     request_id UUID NOT NULL,
-    student_id VARCHAR(32) NOT NULL,
+    student_id VARCHAR(32) NOT NULL CHECK (char_length(btrim(student_id)) > 0),
     student_name VARCHAR(120) NOT NULL,
     semester VARCHAR(20) NOT NULL,
     credits INT NOT NULL CHECK (credits > 0),
