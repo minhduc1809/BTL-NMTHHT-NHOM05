@@ -21,23 +21,23 @@
 
 | Người phụ trách | Vai trò chính | Số đầu việc phụ trách | Số việc hỗ trợ / Review | Số việc ưu tiên Cao | Hoàn thành | Tỷ lệ |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| **Linh** | System Architect & Academic Service | 18 | 23 | 12 | 5 | 27,8% |
+| **Linh** | System Architect & Academic Service | 18 | 23 | 12 | 6 | 33,3% |
 | **Phúc** | Middleware RabbitMQ & Finance Service | 18 | 17 | 16 | 0 | 0,0% |
 | **Đức** | Dashboard, QA Testing, Benchmark & Báo cáo | 18 | 12 | 15 | 3 | 16,7% |
 | **Cả nhóm** | Đầu việc chung & Phối hợp nhóm | 4 | 6 | 4 | 0 | 0,0% |
-| **Tổng cộng** | **Toàn bộ dự án** | **58** | **58** | **47** | **8** | **13,8%** |
+| **Tổng cộng** | **Toàn bộ dự án** | **58** | **58** | **47** | **9** | **15,5%** |
 
 ### 1.3. Thống kê Tiến độ theo Giai đoạn Dự án
 
 | Giai đoạn | Tổng đầu việc | Chưa bắt đầu | Đang làm | Đang review | Hoàn thành | % Tiến độ |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Giai đoạn 1:** Lý thuyết & Thiết kế | 10 | 4 | 0 | 0 | 6 | 60,0% |
-| **Giai đoạn 2:** Hạ tầng & Môi trường | 7 | 5 | 0 | 0 | 2 | 28,6% |
+| **Giai đoạn 2:** Hạ tầng & Môi trường | 7 | 4 | 0 | 0 | 3 | 42,9% |
 | **Giai đoạn 3:** Lập trình tích hợp | 15 | 15 | 0 | 0 | 0 | 0,0% |
 | **Giai đoạn 4:** Dashboard & Thực nghiệm | 13 | 13 | 0 | 0 | 0 | 0,0% |
 | **Giai đoạn 5:** Báo cáo học thuật | 7 | 7 | 0 | 0 | 0 | 0,0% |
 | **Giai đoạn 6:** Slide & Bảo vệ | 6 | 6 | 0 | 0 | 0 | 0,0% |
-| **Tổng cộng** | **58** | **50** | **0** | **0** | **8** | **13,8%** |
+| **Tổng cộng** | **58** | **49** | **0** | **0** | **9** | **15,5%** |
 
 ---
 
@@ -67,7 +67,7 @@
 | [x] | `G2-01` | Khởi tạo cấu trúc thư mục Monorepo chuẩn Python | Tạo khung dự án gồm `academic-service/` (kèm `static/dashboard`), `finance-service/` (chung codebase cho api & consumer), `scripts/`, `docs/` | Đức | Linh | Nhờ AI gợi ý cấu trúc Monorepo gọn sạch cho FastAPI | Cây thư mục chuẩn trên nhánh `main` | Cao |
 | [ ] | `G2-02` | Viết `docker-compose.yml` tách 6 container chuẩn thực chiến | Định nghĩa 6 container: `academic-service`, `finance-api`, `finance-consumer` (`restart: always`), `rabbitmq` (cố định `hostname: rabbitmq` & `RABBITMQ_NODENAME=rabbit@rabbitmq`), `academic-db`, `finance-db` | Linh | Phúc | Dùng AI sinh `docker-compose.yml` kèm healthcheck và named volumes | File `docker-compose.yml` chạy ổn định | Cao |
 | [ ] | `G2-03` | Cấu hình RabbitMQ Persistence, Healthcheck & Management UI | Mở port `5672`/`15672`, gắn volume `rabbitmq_data:/var/lib/rabbitmq`, khai báo `rabbitmq.conf`/`definitions.json` và healthcheck `rabbitmq-diagnostics ping` | Phúc | Linh | Nhờ AI viết cấu hình `definitions.json` và kiểm tra quyền volume | RabbitMQ UI truy cập được + Volume bền vững | Cao |
-| [ ] | `G2-04` | Cấu hình khởi tạo tự động 2 PostgreSQL DB & Healthcheck | Gắn `init_academic.sql` và `init_finance.sql` (dùng `TIMESTAMPTZ`, khởi tạo sẵn giá trị mặc định cho `finance_runtime_config`), thêm healthcheck `pg_isready` | Linh | Phúc | Dùng AI kiểm tra lỗi encoding UTF-8 và thứ tự chạy init SQL | 2 DB tự khởi tạo sạch sẽ, sẵn sàng kết nối | Trung bình |
+| [x] | `G2-04` | Cấu hình khởi tạo tự động 2 PostgreSQL DB & Healthcheck | Gắn `init_academic.sql` và `init_finance.sql` (dùng `TIMESTAMPTZ`, khởi tạo sẵn giá trị mặc định cho `finance_runtime_config`), thêm healthcheck `pg_isready` | Linh | Phúc | Dùng AI kiểm tra lỗi encoding UTF-8 và thứ tự chạy init SQL | 2 DB tự khởi tạo sạch sẽ, sẵn sàng kết nối | Trung bình |
 | [ ] | `G2-05` | Viết Dockerfile Python slim & cấu hình startup chống race condition | Tạo Dockerfile tối ưu cache layer cho Academic & Finance (1 image dùng chung 2 lệnh chạy `finance-api` và `finance-consumer`), cấu hình `depends_on` `condition: service_healthy` | Phúc | Linh | Dùng AI tối ưu Dockerfile nhẹ và tạo file `.env.example` | 2 file `Dockerfile` + `.env.example` | Trung bình |
 | [x] | `G2-06` | Xây dựng module JSON Structured Logging dùng chung | Chuẩn hóa log JSON ra stdout gồm `timestamp` UTC, `service_name`, `request_id`, `event` để dễ truy vết chéo container khi debug & demo | Linh | Phúc | Dùng AI viết formatter Python logging xuất JSON gọn nhẹ | Module `logger.py` dùng chung 2 service | Trung bình |
 | [ ] | `G2-07` | Kiểm thử hạ tầng & khởi động 1 lệnh (Smoke Test) | Chạy `docker compose up -d --build` trên máy cả 3 thành viên, xác nhận 6/6 container healthy và kết nối mạng nội bộ thông suốt | Đức | Linh | Nhờ AI viết script bash kiểm tra healthcheck tự động | Script `check_env.sh` báo xanh 6/6 container | Cao |
