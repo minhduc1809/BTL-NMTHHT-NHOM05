@@ -16,6 +16,7 @@ from shared.schemas import (
 )
 
 from .config import load_settings
+from .error_catalog import format_sync_error
 
 logger = get_logger("academic-service")
 
@@ -123,6 +124,13 @@ async def send_tuition_sync(
                 received_at = utc_now()
                 api_ms = calc_duration_ms(message.sent_at, received_at)
                 detail = _extract_error_detail(resp)
+                err_code, err_msg = format_sync_error(
+                    status=AcademicRequestStatus.HTTP_4XX,
+                    upstream_code=resp.status_code,
+                    detail=detail,
+                    timeout_sec=timeout_sec,
+                    retry_count=retries_used,
+                )
                 return SyncCallOutcome(
                     status=AcademicRequestStatus.HTTP_4XX,
                     http_response_code=400,
@@ -130,28 +138,43 @@ async def send_tuition_sync(
                     response_received_at=received_at,
                     api_response_time_ms=api_ms,
                     retry_count=retries_used,
-                    error_code=f"FINANCE_HTTP_{resp.status_code}",
-                    error_message=detail,
+                    error_code=err_code,
+                    error_message=err_msg,
                 )
 
             # 5xx server error -> eligible for retry if retry_enabled
             last_status = AcademicRequestStatus.HTTP_5XX
             last_http_out = 502
-            last_error_code = f"FINANCE_HTTP_{resp.status_code}"
-            last_error_msg = _extract_error_detail(resp)
+            last_error_code, last_error_msg = format_sync_error(
+                status=AcademicRequestStatus.HTTP_5XX,
+                upstream_code=resp.status_code,
+                detail=_extract_error_detail(resp),
+                timeout_sec=timeout_sec,
+                retry_count=retries_used,
+            )
 
         except httpx.TimeoutException as exc:
             last_status = AcademicRequestStatus.TIMEOUT
             last_http_out = 504
             last_upstream_code = None
-            last_error_code = "FINANCE_TIMEOUT"
-            last_error_msg = f"Quá thời gian chờ phản hồi từ Finance API ({timeout_sec}s): {exc}"
+            last_error_code, last_error_msg = format_sync_error(
+                status=AcademicRequestStatus.TIMEOUT,
+                upstream_code=None,
+                detail=str(exc),
+                timeout_sec=timeout_sec,
+                retry_count=retries_used,
+            )
         except httpx.RequestError as exc:
             last_status = AcademicRequestStatus.CONNECTION_REFUSED
             last_http_out = 503
             last_upstream_code = None
-            last_error_code = "FINANCE_CONNECTION_REFUSED"
-            last_error_msg = f"Finance API đang gián đoạn hoặc từ chối kết nối: {exc}"
+            last_error_code, last_error_msg = format_sync_error(
+                status=AcademicRequestStatus.CONNECTION_REFUSED,
+                upstream_code=None,
+                detail=str(exc),
+                timeout_sec=timeout_sec,
+                retry_count=retries_used,
+            )
 
     received_at = utc_now()
     api_ms = calc_duration_ms(message.sent_at, received_at)
