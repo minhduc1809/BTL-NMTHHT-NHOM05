@@ -7,7 +7,7 @@ from fastapi import FastAPI
 from shared.logger import get_logger
 
 from .db import close_pool, create_pool
-from .routers import config, health
+from .routers import config, health, tuition
 
 logger = get_logger("finance-api")
 
@@ -26,3 +26,4 @@ async def lifespan(_: FastAPI):
 app = FastAPI(title="Finance Service API", version="1.0.0", lifespan=lifespan)
 app.include_router(health.router)
 app.include_router(config.router)
+app.include_router(tuition.router)
