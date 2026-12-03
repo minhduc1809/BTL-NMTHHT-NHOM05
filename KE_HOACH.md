@@ -21,11 +21,11 @@
 
 | Người phụ trách | Vai trò chính | Số đầu việc phụ trách | Số việc hỗ trợ / Review | Số việc ưu tiên Cao | Hoàn thành | Tỷ lệ |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| **Linh** | System Architect & Academic Service | 18 | 23 | 12 | 7 | 38,9% |
+| **Linh** | System Architect & Academic Service | 18 | 23 | 12 | 8 | 44,4% |
 | **Phúc** | Middleware RabbitMQ & Finance Service | 18 | 17 | 16 | 9 | 50,0% |
 | **Đức** | Dashboard, QA Testing, Benchmark & Báo cáo | 18 | 12 | 15 | 3 | 16,7% |
 | **Cả nhóm** | Đầu việc chung & Phối hợp nhóm | 4 | 6 | 4 | 0 | 0,0% |
-| **Tổng cộng** | **Toàn bộ dự án** | **58** | **58** | **47** | **19** | **32,8%** |
+| **Tổng cộng** | **Toàn bộ dự án** | **58** | **58** | **47** | **20** | **34,5%** |
 
 ### 1.3. Thống kê Tiến độ theo Giai đoạn Dự án
 
@@ -33,11 +33,11 @@
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Giai đoạn 1:** Lý thuyết & Thiết kế | 10 | 2 | 0 | 0 | 8 | 80,0% |
 | **Giai đoạn 2:** Hạ tầng & Môi trường | 7 | 1 | 0 | 0 | 6 | 85,7% |
-| **Giai đoạn 3:** Lập trình tích hợp | 15 | 10 | 0 | 0 | 5 | 33,3% |
+| **Giai đoạn 3:** Lập trình tích hợp | 15 | 9 | 0 | 0 | 6 | 40,0% |
 | **Giai đoạn 4:** Dashboard & Thực nghiệm | 13 | 13 | 0 | 0 | 0 | 0,0% |
 | **Giai đoạn 5:** Báo cáo học thuật | 7 | 7 | 0 | 0 | 0 | 0,0% |
 | **Giai đoạn 6:** Slide & Bảo vệ | 6 | 6 | 0 | 0 | 0 | 0,0% |
-| **Tổng cộng** | **58** | **39** | **0** | **0** | **19** | **32,8%** |
+| **Tổng cộng** | **58** | **38** | **0** | **0** | **20** | **34,5%** |
 
 ---
 
@@ -78,7 +78,7 @@
 
 | Trạng thái | Mã CV | Đầu việc cụ thể | Mô tả chi tiết & Yêu cầu kỹ thuật | Phụ trách | Hỗ trợ / Review | Cách tận dụng AI | Đầu ra cần nộp | Ưu tiên |
 | :---: | :---: | :--- | :--- | :---: | :---: | :--- | :--- | :---: |
-| [ ] | `G3-01` | Dựng khung Academic Service (FastAPI) & kết nối `academic_db` | Khởi tạo FastAPI, `asyncpg`/SQLAlchemy lưu `tuition_requests` kèm `request_id` (UUID) và `sent_at` UTC, mount static phục vụ Dashboard tại `/` | Linh | Đức | Dùng AI sinh boilerplate FastAPI async và tầng repository DB | Service Academic chạy ổn định ở port `8001` | Cao |
+| [x] | `G3-01` | Dựng khung Academic Service (FastAPI) & kết nối `academic_db` | Khởi tạo FastAPI, `asyncpg`/SQLAlchemy lưu `tuition_requests` kèm `request_id` (UUID) và `sent_at` UTC, mount static phục vụ Dashboard tại `/` | Linh | Đức | Dùng AI sinh boilerplate FastAPI async và tầng repository DB | Service Academic chạy ổn định ở port `8001` | Cao |
 | [ ] | `G3-02` | Code nhánh Đồng bộ (REST) kèm Timeout & tùy chọn Sync Retry | Dùng `httpx` gọi `POST http://finance-api:8002/api/tuition` (timeout 3s), bổ sung tùy chọn bật/tắt `sync_retry` (tối đa 2 lần) để so sánh công bằng, lưu `response_received_at` | Linh | Phúc | Nhờ AI viết `httpx.AsyncClient` có bắt riêng lỗi Timeout/ConnectError | Endpoint `POST /academic/tuition/sync` | Cao |
 | [ ] | `G3-03` | Code xử lý lỗi & ghi nhận trạng thái nhánh Đồng bộ | Phân loại và lưu chi tiết vào `academic_db`: `COMPLETED`, `TIMEOUT`, `CONNECTION_REFUSED`, `HTTP_5XX` kèm `api_response_time_ms` | Linh | Đức | Dùng AI chuẩn hóa bảng mã lỗi và thông điệp dễ hiểu trên UI | Log trạng thái đồng bộ ghi đầy đủ vào DB | Cao |
 | [ ] | `G3-04` | Code nhánh Bất đồng bộ (Academic Publisher dùng `connect_robust`) | Dùng `aio-pika` `connect_robust` tự kết nối lại khi RabbitMQ restart, khai báo durable Exchange/Queue, gửi message `delivery_mode=2`, `mandatory=True` | Linh | Phúc | Dùng AI sinh RabbitMQ Publisher dùng chung channel pool ổn định | Endpoint `POST /academic/tuition/async` | Cao |
