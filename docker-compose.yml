@@ -191,6 +191,28 @@ services:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - |
+          import os, pathlib, sys
+          tag = "-m" + chr(0) + "app.consumer"
+          me = str(os.getpid())
+          ok = False
+          for p in pathlib.Path("/proc").glob("[0-9]*/cmdline"):
+              try:
+                  if p.parent.name != me and tag in p.read_text(errors="ignore"):
+                      ok = True
+                      break
+              except OSError:
+                  pass
+          sys.exit(0 if ok else 1)
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
     networks:
       - btl_net
 
