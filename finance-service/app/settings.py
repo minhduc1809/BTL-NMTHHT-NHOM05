@@ -14,3 +14,10 @@ DATABASE_URL = (
     f":{_env('POSTGRES_FINANCE_PORT', '5432')}"
     f"/{_env('POSTGRES_FINANCE_DB', 'finance_db')}"
 )
+
+RABBITMQ_URL = (
+    f"amqp://{_env('RABBITMQ_DEFAULT_USER', 'guest')}"
+    f":{_env('RABBITMQ_DEFAULT_PASS', 'guest')}"
+    f"@{_env('RABBITMQ_HOST', 'rabbitmq')}"
+    f":{_env('RABBITMQ_PORT', '5672')}/"
+)
