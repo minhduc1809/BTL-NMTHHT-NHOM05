@@ -282,7 +282,7 @@ async def reset_internal(pool: Pool = Depends(get_pool)) -> ResetSummaryResponse
     logger.info(
         "academic state reset",
         extra={
-            "event": "RUNTIME_CONFIG_UPDATED",
+            "event": "ACADEMIC_STATE_RESET",
             "cleared_rows": summary.cleared_rows,
         },
     )
