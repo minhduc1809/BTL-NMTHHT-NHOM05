@@ -1,0 +1,17 @@
+# .dockerignore (G2-05) — giảm build context khi build từ repo root
+.git
+.github
+
+__pycache__
+*.py[cod]
+*.egg-info
+.pytest_cache
+.mypy_cache
+.ruff_cache
+
+docs
+*.md
+KE_HOACH.md
+
+.env
+.venv
