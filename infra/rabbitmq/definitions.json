@@ -1,0 +1,79 @@
+{
+  "rabbit_version": "3.13.7",
+  "exchanges": [
+    {
+      "name": "tuition.exchange",
+      "vhost": "/",
+      "type": "direct",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    },
+    {
+      "name": "tuition.dlx",
+      "vhost": "/",
+      "type": "direct",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    }
+  ],
+  "queues": [
+    {
+      "name": "tuition.queue",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-dead-letter-exchange": "tuition.dlx",
+        "x-dead-letter-routing-key": "tuition.dead"
+      }
+    },
+    {
+      "name": "tuition.retry",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-message-ttl": 3000,
+        "x-dead-letter-exchange": "tuition.exchange",
+        "x-dead-letter-routing-key": "tuition.created"
+      }
+    },
+    {
+      "name": "tuition.dlq",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    }
+  ],
+  "bindings": [
+    {
+      "source": "tuition.exchange",
+      "vhost": "/",
+      "destination": "tuition.queue",
+      "destination_type": "queue",
+      "routing_key": "tuition.created",
+      "arguments": {}
+    },
+    {
+      "source": "tuition.exchange",
+      "vhost": "/",
+      "destination": "tuition.retry",
+      "destination_type": "queue",
+      "routing_key": "tuition.retry",
+      "arguments": {}
+    },
+    {
+      "source": "tuition.dlx",
+      "vhost": "/",
+      "destination": "tuition.dlq",
+      "destination_type": "queue",
+      "routing_key": "tuition.dead",
+      "arguments": {}
+    }
+  ]
+}
