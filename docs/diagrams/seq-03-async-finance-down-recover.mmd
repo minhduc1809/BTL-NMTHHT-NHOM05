@@ -1,0 +1,36 @@
+sequenceDiagram
+    autonumber
+    actor Client as Client / Dashboard
+    participant Academic as academic-service (:8001)
+    participant AcadDB as academic-db
+    participant RMQ as RabbitMQ (tuition.exchange -> tuition.queue)
+    participant Consumer as finance-consumer (aio-pika)
+    participant FinDB as finance-db
+
+    Note over Client,FinDB: Pha A — Finance đang tạm ngừng (docker stop finance-api finance-consumer)
+
+    Client->>+Academic: POST /academic/tuition/async
+    Academic->>AcadDB: INSERT tuition_requests (mode=ASYNC, status=PENDING, sent_at UTC)
+    AcadDB-->>Academic: OK
+
+    Academic->>+RMQ: basic.publish (rk=tuition.created, delivery_mode=2, mandatory=True)
+    Note right of RMQ: Lưu bền vững xuống đĩa<br/>(hostname: rabbitmq + volume rabbitmq_data)
+    RMQ-->>-Academic: Publisher Confirm (basic.ack)
+
+    Academic->>AcadDB: UPDATE tuition_requests<br/>(status=QUEUED, broker_confirmed_at, api_response_time_ms ~ vài ms)
+    Academic-->>-Client: HTTP 202 Accepted (QUEUED — phản hồi tức thì)
+
+    Note over Client,RMQ: Dashboard poll GET /monitor/overview (timeout 0.4s) -> HTTP 200<br/>Hiển thị finance_online: false & tuition.queue Ready tăng
+
+    Note over Client,FinDB: Pha B — Khôi phục Finance (docker start finance-api finance-consumer)
+
+    Consumer->>RMQ: connect_robust + basic.qos(prefetch_count=1, auto_ack=False)
+    RMQ->>+Consumer: basic.deliver (request_id, sent_at, redelivered=False)
+    Note right of Consumer: Ghi received_at (UTC)<br/>queue_wait_time_ms = t_recv - t_sent<br/>Thực thi artificial_delay_ms
+
+    Consumer->>+FinDB: BEGIN TRANSACTION
+    FinDB->>FinDB: INSERT tuition_invoices + finance_processing_logs (PROCESSED)
+    FinDB-->>-Consumer: COMMIT (processed_at UTC)
+
+    Consumer->>-RMQ: basic.ack() (chỉ ACK sau khi COMMIT DB thành công)
+    Note over RMQ: Xóa tin khỏi tuition.queue (Ready -> 0) — Không mất dữ liệu

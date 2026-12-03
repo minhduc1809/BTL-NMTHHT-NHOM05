@@ -1,0 +1,27 @@
+sequenceDiagram
+    autonumber
+    actor Client as Client / Dashboard
+    participant Academic as academic-service (:8001)
+    participant AcadDB as academic-db
+    participant FinanceAPI as finance-api (:8002 - DOWN / SLOW)
+
+    Note over Client,FinanceAPI: Kịch bản 2 & 4 (CHK-13) — Đồng bộ khi Finance sập hoặc Timeout (có tùy chọn sync_retry)
+
+    Client->>+Academic: POST /academic/tuition/sync<br/>(sync_retry_enabled=true, max_retries=2, timeout=3.0s)
+    Academic->>AcadDB: INSERT tuition_requests<br/>(request_id=UUID, status=PENDING, sent_at UTC)
+    AcadDB-->>Academic: OK
+
+    Academic->>FinanceAPI: Lần 1 (attempt=0): HTTP POST /api/tuition (timeout=3.0s)
+    FinanceAPI--xAcademic: ConnectError (CONNECTION_REFUSED) hoặc TimeoutException (>3.0s)
+
+    loop Nếu sync_retry_enabled = true (retry = 1 .. max_retries=2)
+        Note over Academic: Ghi log TUITION_SYNC_RETRYING<br/>Chờ backoff 150ms
+        Academic->>FinanceAPI: Thử lại HTTP POST /api/tuition (cùng X-Request-ID)
+        FinanceAPI--xAcademic: Vẫn thất bại (Finance đang tắt hoặc quá tải)
+    end
+
+    Note left of Academic: Ghi response_received_at (UTC)<br/>api_response_time_ms cộng dồn cả thời gian chờ & retry
+    Academic->>AcadDB: UPDATE tuition_requests<br/>(status=CONNECTION_REFUSED/TIMEOUT, retry_count=2, error_code)
+    AcadDB-->>Academic: OK
+
+    Academic-->>-Client: HTTP 503 (CONNECTION_REFUSED) hoặc HTTP 504 (TIMEOUT)<br/>JSON AcademicTuitionResponse — Yêu cầu thất bại, không được lưu đệm

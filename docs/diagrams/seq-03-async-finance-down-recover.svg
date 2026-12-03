@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 860" width="1440" height="860" font-family="Segoe UI, Roboto, Arial, sans-serif">
+  <defs>
+    <marker id="arr_sync" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/></marker>
+    <marker id="arr_async" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706"/></marker>
+    <marker id="arr_db" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/></marker>
+    <marker id="arr_err" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#dc2626"/></marker>
+    <marker id="arr_retry" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#7c3aed"/></marker>
+    <marker id="arr_muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/></marker>
+  </defs>
+  <rect width="1440" height="860" fill="#f8fafc"/>
+  <text x="720.0" y="34" text-anchor="middle" font-size="18.5" font-weight="700" fill="#0f172a">SƠ ĐỒ TUẦN TỰ 3 — TÍCH HỢP BẤT ĐỒNG BỘ KHI FINANCE TẠM NGỪNG &amp; KHÔI PHỤC</text>
+  <text x="720.0" y="56" text-anchor="middle" font-size="12.5" fill="#475569">G1-09 | Kịch bản 2 &amp; 3 (G4-05, G4-06) | Minh họa Temporal Decoupling, Persistence (CHK-02), Dashboard Fallback (CHK-04) &amp; connect_robust (CHK-09)</text>
+  <line x1="135.0" y1="138" x2="135.0" y2="778" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="6 5"/>
+  <line x1="369.0" y1="138" x2="369.0" y2="778" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="6 5"/>
+  <line x1="603.0" y1="138" x2="603.0" y2="778" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="6 5"/>
+  <line x1="837.0" y1="138" x2="837.0" y2="778" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="6 5"/>
+  <line x1="1071.0" y1="138" x2="1071.0" y2="778" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="6 5"/>
+  <line x1="1305.0" y1="138" x2="1305.0" y2="778" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="6 5"/>
+  <rect x="37.0" y="84" width="196" height="54" rx="8" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.8"/>
+  <text x="135.0" y="107" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e1b4b">Client / Dashboard</text>
+  <text x="135.0" y="125" text-anchor="middle" font-size="11" fill="#475569">Poll /monitor/overview 1s</text>
+  <rect x="271.0" y="84" width="196" height="54" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.8"/>
+  <text x="369.0" y="107" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e3a8a">academic-service</text>
+  <text x="369.0" y="125" text-anchor="middle" font-size="11" fill="#475569">aio-pika Publisher</text>
+  <rect x="505.0" y="84" width="196" height="54" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.8"/>
+  <text x="603.0" y="107" text-anchor="middle" font-size="12.5" font-weight="700" fill="#064e3b">academic-db</text>
+  <text x="603.0" y="125" text-anchor="middle" font-size="11" fill="#475569">tuition_requests</text>
+  <rect x="739.0" y="84" width="196" height="54" rx="8" fill="#fffbeb" stroke="#d97706" stroke-width="1.8"/>
+  <text x="837.0" y="107" text-anchor="middle" font-size="12.5" font-weight="700" fill="#78350f">RabbitMQ Broker</text>
+  <text x="837.0" y="125" text-anchor="middle" font-size="11" fill="#475569">tuition.queue (durable)</text>
+  <rect x="973.0" y="84" width="196" height="54" rx="8" fill="#f0f9ff" stroke="#0284c7" stroke-width="1.8"/>
+  <text x="1071.0" y="107" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0c4a6e">finance-consumer</text>
+  <text x="1071.0" y="125" text-anchor="middle" font-size="11" fill="#475569">prefetch=1, manual ACK</text>
+  <rect x="1207.0" y="84" width="196" height="54" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.8"/>
+  <text x="1305.0" y="107" text-anchor="middle" font-size="12.5" font-weight="700" fill="#064e3b">finance-db</text>
+  <text x="1305.0" y="125" text-anchor="middle" font-size="11" fill="#475569">invoices &amp; logs</text>
+  <rect x="44" y="170" width="1352" height="30" rx="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.2"/>
+  <text x="720.0" y="190" text-anchor="middle" font-size="12.5" font-weight="700" fill="#92400e">PHA A — FINANCE TẠM NGỪNG (docker stop finance-api finance-consumer) — YÊU CẦU VẪN TỒN TẠI BỀN VỮNG</text>
+  <text x="252.0" y="229" text-anchor="middle" font-size="12" font-weight="700" fill="#d97706">1. POST /academic/tuition/async</text>
+  <text x="252.0" y="243" text-anchor="middle" font-size="11" fill="#475569">Gửi yêu cầu tạo khoản học phí khi Finance đang tắt</text>
+  <line x1="139.0" y1="246" x2="361.0" y2="246" stroke="#d97706" stroke-width="2" marker-end="url(#arr_async)"/>
+  <text x="486.0" y="279" text-anchor="middle" font-size="12" font-weight="700" fill="#059669">2. INSERT tuition_requests (PENDING)</text>
+  <text x="486.0" y="293" text-anchor="middle" font-size="11" fill="#475569">request_id=UUID, mode=ASYNC, sent_at (UTC)</text>
+  <line x1="373.0" y1="296" x2="595.0" y2="296" stroke="#059669" stroke-width="2" marker-end="url(#arr_db)"/>
+  <text x="603.0" y="329" text-anchor="middle" font-size="12" font-weight="700" fill="#d97706">3. basic.publish (rk=tuition.created, delivery_mode=2, mandatory=True)</text>
+  <text x="603.0" y="343" text-anchor="middle" font-size="11" fill="#475569">Lưu bền vững xuống đĩa (hostname: rabbitmq + volume rabbitmq_data)</text>
+  <line x1="373.0" y1="346" x2="829.0" y2="346" stroke="#d97706" stroke-width="2" marker-end="url(#arr_async)"/>
+  <text x="603.0" y="379" text-anchor="middle" font-size="12" font-weight="700" fill="#d97706">4. Publisher Confirm (basic.ack)</text>
+  <text x="603.0" y="393" text-anchor="middle" font-size="11" fill="#475569">RabbitMQ xác nhận đã lưu an toàn vào tuition.queue (Ready tăng)</text>
+  <line x1="833.0" y1="396" x2="377.0" y2="396" stroke="#d97706" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arr_async)"/>
+  <text x="486.0" y="429" text-anchor="middle" font-size="12" font-weight="700" fill="#059669">5. UPDATE tuition_requests (QUEUED, broker_confirmed_at)</text>
+  <text x="486.0" y="443" text-anchor="middle" font-size="11" fill="#475569">api_response_time_ms ~ vài ms (rất thấp)</text>
+  <line x1="373.0" y1="446" x2="595.0" y2="446" stroke="#059669" stroke-width="2" marker-end="url(#arr_db)"/>
+  <text x="252.0" y="479" text-anchor="middle" font-size="12" font-weight="700" fill="#d97706">6. HTTP 202 Accepted (QUEUED)</text>
+  <text x="284.7" y="493" text-anchor="middle" font-size="11" fill="#475569">Dashboard poll /monitor/overview -&gt; HTTP 200 (finance_online: false, Ready: 10)</text>
+  <line x1="365.0" y1="496" x2="143.0" y2="496" stroke="#d97706" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arr_async)"/>
+  <rect x="44" y="524" width="1352" height="30" rx="6" fill="#d1fae5" stroke="#059669" stroke-width="1.2"/>
+  <text x="720.0" y="544" text-anchor="middle" font-size="12.5" font-weight="700" fill="#065f46">PHA B — KHÔI PHỤC FINANCE (docker start finance-api finance-consumer) — TỰ ĐỘNG TIÊU THỤ ĐỦ 10/10</text>
+  <text x="954.0" y="583" text-anchor="middle" font-size="12" font-weight="700" fill="#d97706">7. connect_robust + basic.qos(prefetch=1, auto_ack=False)</text>
+  <text x="954.0" y="597" text-anchor="middle" font-size="11" fill="#475569">Tự kết nối lại ngay cả sau docker restart rabbitmq (CHK-09)</text>
+  <line x1="1067.0" y1="600" x2="845.0" y2="600" stroke="#d97706" stroke-width="2" marker-end="url(#arr_async)"/>
+  <text x="954.0" y="633" text-anchor="middle" font-size="12" font-weight="700" fill="#d97706">8. basic.deliver (request_id, sent_at, redelivered=False)</text>
+  <text x="954.0" y="647" text-anchor="middle" font-size="11" fill="#475569">Ghi received_at -&gt; queue_wait_time_ms = t_recv - t_sent</text>
+  <line x1="841.0" y1="650" x2="1063.0" y2="650" stroke="#d97706" stroke-width="2" marker-end="url(#arr_async)"/>
+  <text x="1188.0" y="683" text-anchor="middle" font-size="12" font-weight="700" fill="#059669">9. TRANSACTION: INSERT tuition_invoices + logs (PROCESSED)</text>
+  <text x="1188.0" y="697" text-anchor="middle" font-size="11" fill="#475569">Thực thi artificial_delay_ms -&gt; COMMIT (processed_at UTC)</text>
+  <line x1="1075.0" y1="700" x2="1297.0" y2="700" stroke="#059669" stroke-width="2" marker-end="url(#arr_db)"/>
+  <text x="954.0" y="733" text-anchor="middle" font-size="12" font-weight="700" fill="#059669">10. basic.ack() — Chỉ ACK sau khi COMMIT DB</text>
+  <text x="954.0" y="747" text-anchor="middle" font-size="11" fill="#475569">RabbitMQ xóa tin khỏi tuition.queue (Ready -&gt; 0), không mất dữ liệu</text>
+  <line x1="1067.0" y1="750" x2="845.0" y2="750" stroke="#059669" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arr_db)"/>
+  <rect x="37.0" y="778" width="196" height="54" rx="8" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.8"/>
+  <text x="135.0" y="801" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e1b4b">Client / Dashboard</text>
+  <text x="135.0" y="819" text-anchor="middle" font-size="11" fill="#475569">Poll /monitor/overview 1s</text>
+  <rect x="271.0" y="778" width="196" height="54" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.8"/>
+  <text x="369.0" y="801" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e3a8a">academic-service</text>
+  <text x="369.0" y="819" text-anchor="middle" font-size="11" fill="#475569">aio-pika Publisher</text>
+  <rect x="505.0" y="778" width="196" height="54" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.8"/>
+  <text x="603.0" y="801" text-anchor="middle" font-size="12.5" font-weight="700" fill="#064e3b">academic-db</text>
+  <text x="603.0" y="819" text-anchor="middle" font-size="11" fill="#475569">tuition_requests</text>
+  <rect x="739.0" y="778" width="196" height="54" rx="8" fill="#fffbeb" stroke="#d97706" stroke-width="1.8"/>
+  <text x="837.0" y="801" text-anchor="middle" font-size="12.5" font-weight="700" fill="#78350f">RabbitMQ Broker</text>
+  <text x="837.0" y="819" text-anchor="middle" font-size="11" fill="#475569">tuition.queue (durable)</text>
+  <rect x="973.0" y="778" width="196" height="54" rx="8" fill="#f0f9ff" stroke="#0284c7" stroke-width="1.8"/>
+  <text x="1071.0" y="801" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0c4a6e">finance-consumer</text>
+  <text x="1071.0" y="819" text-anchor="middle" font-size="11" fill="#475569">prefetch=1, manual ACK</text>
+  <rect x="1207.0" y="778" width="196" height="54" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.8"/>
+  <text x="1305.0" y="801" text-anchor="middle" font-size="12.5" font-weight="700" fill="#064e3b">finance-db</text>
+  <text x="1305.0" y="819" text-anchor="middle" font-size="11" fill="#475569">invoices &amp; logs</text>
+</svg>

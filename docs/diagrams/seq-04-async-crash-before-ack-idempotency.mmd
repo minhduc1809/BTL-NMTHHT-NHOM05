@@ -1,0 +1,42 @@
+sequenceDiagram
+    autonumber
+    participant RMQ as RabbitMQ (tuition.queue)
+    participant Consumer as finance-consumer (restart: always)
+    participant FinDB as finance-db (invoices / processed_requests / logs)
+
+    Note over RMQ,FinDB: Lần giao 1 (redelivered = False) — Bật simulate_crash_before_ack = True
+
+    RMQ->>+Consumer: basic.deliver (request_id=R1, redelivered=False)
+    Consumer->>FinDB: SELECT finance_runtime_config
+    FinDB-->>Consumer: simulate_crash_before_ack=True, idempotency_enabled=ON/OFF
+
+    Note over Consumer: Kiểm tra CHK-07:<br/>crash_after_commit = True (vì redelivered == False)
+
+    Consumer->>+FinDB: BEGIN TRANSACTION
+    opt Nếu idempotency_enabled = True
+        FinDB->>FinDB: INSERT processed_requests(R1) ON CONFLICT DO NOTHING -> OK
+    end
+    FinDB->>FinDB: INSERT tuition_invoices (#1) + logs (CRASH_BEFORE_ACK)
+    FinDB-->>-Consumer: COMMIT thành công
+
+    Consumer--xConsumer: os._exit(1) TRƯỚC KHI GỬI ACK!<br/>(finance-api vẫn online nhờ tách container — CHK-03)
+    deactivate Consumer
+
+    Note over RMQ: Mất kết nối TCP -> chuyển tin Unacked về Ready<br/>Đánh dấu cờ redelivered = True
+
+    Note over RMQ,FinDB: Docker restart finance-consumer -> Lần giao 2 (redelivered = True)
+
+    RMQ->>+Consumer: basic.deliver (request_id=R1, redelivered=True)
+    Note over Consumer: Guard CHK-07: redelivered == True<br/>KHÔNG crash lại (chống crash-loop vô hạn)
+
+    alt Kịch bản 5 — TẮT Idempotency (idempotency_enabled = False)
+        Consumer->>FinDB: Bỏ qua processed_requests -> INSERT tuition_invoices (#2 TRÙNG!)
+        Consumer->>FinDB: INSERT finance_processing_logs (PROCESSED, redelivered=True)
+        FinDB-->>Consumer: COMMIT (2 hóa đơn trùng trong tuition_invoices)
+        Consumer->>RMQ: basic.ack()
+    else Kịch bản 6 — BẬT Idempotency (idempotency_enabled = True)
+        Consumer->>FinDB: INSERT processed_requests(R1) ON CONFLICT DO NOTHING -> Trùng khóa!
+        Consumer->>FinDB: Không tạo hóa đơn mới -> INSERT logs (DUPLICATE_SKIPPED, redelivered=True)
+        FinDB-->>Consumer: COMMIT (Đúng 1 hóa đơn duy nhất trong DB)
+        Consumer->>-RMQ: basic.ack() (Dọn sạch queue, đạt hiệu quả Exactly-once)
+    end

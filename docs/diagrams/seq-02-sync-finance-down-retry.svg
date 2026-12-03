@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1220 772" width="1220" height="772" font-family="Segoe UI, Roboto, Arial, sans-serif">
+  <defs>
+    <marker id="arr_sync" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/></marker>
+    <marker id="arr_async" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706"/></marker>
+    <marker id="arr_db" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/></marker>
+    <marker id="arr_err" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#dc2626"/></marker>
+    <marker id="arr_retry" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#7c3aed"/></marker>
+    <marker id="arr_muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/></marker>
+  </defs>
+  <rect width="1220" height="772" fill="#f8fafc"/>
+  <text x="610.0" y="34" text-anchor="middle" font-size="18.5" font-weight="700" fill="#0f172a">SƠ ĐỒ TUẦN TỰ 2 — TÍCH HỢP ĐỒNG BỘ KHI FINANCE SẬP / TIMEOUT &amp; SYNC RETRY</text>
+  <text x="610.0" y="56" text-anchor="middle" font-size="12.5" fill="#475569">G1-09 | Kịch bản 2 &amp; 4 (G4-05, G4-07 — CHK-13) | Chứng minh Sync Retry vẫn thất bại khi downtime dài &amp; làm tăng độ trễ/nghẽn</text>
+  <line x1="135.0" y1="138" x2="135.0" y2="690" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="6 5"/>
+  <line x1="451.7" y1="138" x2="451.7" y2="690" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="6 5"/>
+  <line x1="768.3" y1="138" x2="768.3" y2="690" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="6 5"/>
+  <line x1="1085.0" y1="138" x2="1085.0" y2="690" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="6 5"/>
+  <rect x="27.5" y="84" width="215" height="54" rx="8" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.8"/>
+  <text x="135.0" y="107" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e1b4b">Client / Dashboard</text>
+  <text x="135.0" y="125" text-anchor="middle" font-size="11" fill="#475569">localhost:8001</text>
+  <rect x="344.2" y="84" width="215" height="54" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.8"/>
+  <text x="451.7" y="107" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e3a8a">academic-service</text>
+  <text x="451.7" y="125" text-anchor="middle" font-size="11" fill="#475569">httpx timeout=3.0s</text>
+  <rect x="660.8" y="84" width="215" height="54" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.8"/>
+  <text x="768.3" y="107" text-anchor="middle" font-size="12.5" font-weight="700" fill="#064e3b">academic-db</text>
+  <text x="768.3" y="125" text-anchor="middle" font-size="11" fill="#475569">tuition_requests</text>
+  <rect x="977.5" y="84" width="215" height="54" rx="8" fill="#fef2f2" stroke="#dc2626" stroke-width="1.8"/>
+  <text x="1085.0" y="107" text-anchor="middle" font-size="12.5" font-weight="700" fill="#7f1d1d">finance-api</text>
+  <text x="1085.0" y="125" text-anchor="middle" font-size="11" fill="#475569">DOWN / QUÁ TẢI (:8002)</text>
+  <text x="293.3" y="175" text-anchor="middle" font-size="12" font-weight="700" fill="#2563eb">1. POST /academic/tuition/sync</text>
+  <text x="293.3" y="189" text-anchor="middle" font-size="11" fill="#475569">sync_retry_enabled=true, sync_max_retries=2, timeout=3.0s</text>
+  <line x1="139.0" y1="192" x2="443.7" y2="192" stroke="#2563eb" stroke-width="2" marker-end="url(#arr_sync)"/>
+  <text x="610.0" y="225" text-anchor="middle" font-size="12" font-weight="700" fill="#059669">2. INSERT tuition_requests (status=PENDING)</text>
+  <text x="610.0" y="239" text-anchor="middle" font-size="11" fill="#475569">Lưu request_id=UUID, sent_at (UTC), sync_retry_enabled=true</text>
+  <line x1="455.7" y1="242" x2="760.3" y2="242" stroke="#059669" stroke-width="2" marker-end="url(#arr_db)"/>
+  <text x="768.3" y="275" text-anchor="middle" font-size="12" font-weight="700" fill="#2563eb">3. Lần 1 (attempt=0): POST /api/tuition (timeout=3.0s)</text>
+  <text x="768.3" y="289" text-anchor="middle" font-size="11" fill="#475569">Header X-Request-ID</text>
+  <line x1="455.7" y1="292" x2="1077.0" y2="292" stroke="#2563eb" stroke-width="2" marker-end="url(#arr_sync)"/>
+  <text x="768.3" y="325" text-anchor="middle" font-size="12" font-weight="700" fill="#dc2626">4. ConnectError (CONNECTION_REFUSED) / TimeoutException</text>
+  <text x="768.3" y="339" text-anchor="middle" font-size="11" fill="#475569">Finance đã stop hoặc phản hồi quá 3.0s</text>
+  <line x1="1081.0" y1="342" x2="463.7" y2="342" stroke="#dc2626" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arr_err)"/>
+  <path d="M 457.7 336 L 469.7 348 M 469.7 336 L 457.7 348" stroke="#dc2626" stroke-width="2.4" stroke-linecap="round"/>
+  <rect x="44" y="370" width="1132" height="200" rx="8" fill="#f5f3ff" fill-opacity="0.55" stroke="#7c3aed" stroke-width="1.6" stroke-dasharray="6 3"/>
+  <rect x="44" y="370" width="72" height="24" rx="5" fill="#7c3aed"/>
+  <text x="80" y="386" text-anchor="middle" font-size="11.5" font-weight="700" fill="#ffffff">LOOP</text>
+  <text x="128" y="386" font-size="12" font-weight="700" fill="#7c3aed">[sync_retry_enabled = true] Thử lại tối đa sync_max_retries = 2 lần (CHK-13)</text>
+  <rect x="296.7" y="404" width="310" height="46" rx="6" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.2"/>
+  <text x="451.7" y="422" text-anchor="middle" font-size="11.5" font-weight="400" fill="#4c1d95">Ghi log JSON: TUITION_SYNC_RETRYING (retry_count = 1..2)</text>
+  <text x="451.7" y="438" text-anchor="middle" font-size="11.5" font-weight="400" fill="#4c1d95">Ngủ backoff 150ms trước khi gọi lại Finance API</text>
+  <text x="768.3" y="475" text-anchor="middle" font-size="12" font-weight="700" fill="#7c3aed">5. Retry POST /api/tuition (cùng X-Request-ID)</text>
+  <text x="768.3" y="489" text-anchor="middle" font-size="11" fill="#475569">Tiếp tục chặn luồng chờ kết nối / timeout</text>
+  <line x1="455.7" y1="492" x2="1077.0" y2="492" stroke="#7c3aed" stroke-width="2" marker-end="url(#arr_retry)"/>
+  <text x="768.3" y="525" text-anchor="middle" font-size="12" font-weight="700" fill="#dc2626">6. Thất bại lặp lại (downtime kéo dài / Retry Storm)</text>
+  <text x="768.3" y="539" text-anchor="middle" font-size="11" fill="#475569">Lưu ý: lỗi dữ liệu 4xx KHÔNG retry — trả 400 ngay</text>
+  <line x1="1081.0" y1="542" x2="463.7" y2="542" stroke="#dc2626" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arr_err)"/>
+  <path d="M 457.7 536 L 469.7 548 M 469.7 536 L 457.7 548" stroke="#dc2626" stroke-width="2.4" stroke-linecap="round"/>
+  <text x="610.0" y="595" text-anchor="middle" font-size="12" font-weight="700" fill="#059669">7. UPDATE tuition_requests (CONNECTION_REFUSED / TIMEOUT)</text>
+  <text x="610.0" y="609" text-anchor="middle" font-size="11" fill="#475569">Lưu response_received_at, retry_count=2, api_response_time_ms, error_code</text>
+  <line x1="455.7" y1="612" x2="760.3" y2="612" stroke="#059669" stroke-width="2" marker-end="url(#arr_db)"/>
+  <text x="293.3" y="645" text-anchor="middle" font-size="12" font-weight="700" fill="#dc2626">8. HTTP 503 / 504 (JSON AcademicTuitionResponse)</text>
+  <text x="293.3" y="659" text-anchor="middle" font-size="11" fill="#475569">Yêu cầu thất bại ngay — không có bộ đệm lưu chờ khôi phục</text>
+  <line x1="447.7" y1="662" x2="143.0" y2="662" stroke="#dc2626" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arr_err)"/>
+  <rect x="27.5" y="690" width="215" height="54" rx="8" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.8"/>
+  <text x="135.0" y="713" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e1b4b">Client / Dashboard</text>
+  <text x="135.0" y="731" text-anchor="middle" font-size="11" fill="#475569">localhost:8001</text>
+  <rect x="344.2" y="690" width="215" height="54" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.8"/>
+  <text x="451.7" y="713" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e3a8a">academic-service</text>
+  <text x="451.7" y="731" text-anchor="middle" font-size="11" fill="#475569">httpx timeout=3.0s</text>
+  <rect x="660.8" y="690" width="215" height="54" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.8"/>
+  <text x="768.3" y="713" text-anchor="middle" font-size="12.5" font-weight="700" fill="#064e3b">academic-db</text>
+  <text x="768.3" y="731" text-anchor="middle" font-size="11" fill="#475569">tuition_requests</text>
+  <rect x="977.5" y="690" width="215" height="54" rx="8" fill="#fef2f2" stroke="#dc2626" stroke-width="1.8"/>
+  <text x="1085.0" y="713" text-anchor="middle" font-size="12.5" font-weight="700" fill="#7f1d1d">finance-api</text>
+  <text x="1085.0" y="731" text-anchor="middle" font-size="11" fill="#475569">DOWN / QUÁ TẢI (:8002)</text>
+</svg>

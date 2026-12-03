@@ -1,0 +1,34 @@
+sequenceDiagram
+    autonumber
+    participant Academic as academic-service
+    participant Ex as tuition.exchange
+    participant MainQ as tuition.queue
+    participant Consumer as finance-consumer
+    participant RetryQ as tuition.retry (TTL=3s)
+    participant DLQ as tuition.dlx -> tuition.dlq
+
+    Note over Academic,DLQ: Nhánh A (Kịch bản 7 — CHK-05) — Poison Message đẩy thẳng sang DLQ
+
+    Academic->>Ex: publish (rk=tuition.created, amount=-500000 hoặc thiếu student_id)
+    Ex->>MainQ: Route vào tuition.queue
+    MainQ->>+Consumer: basic.deliver (Poison payload)
+    Note over Consumer: Validate thất bại<br/>(amount <= 0 / student_id rỗng / JSON hỏng)<br/>Ghi log VALIDATION_REJECTED
+    Consumer->>-MainQ: basic.nack(requeue=False)
+    MainQ->>DLQ: Dead-letter qua tuition.dlx (rk=tuition.dead)
+    Note over DLQ: tuition.dlq tăng Ready (cách ly lỗi)<br/>5 tin hợp lệ kế tiếp trong tuition.queue vẫn chạy bình thường
+
+    Note over Academic,DLQ: Nhánh B (CHK-11) — Lỗi tạm thời (DB bận giả lập) thử lại tối đa 3 lần
+
+    MainQ->>+Consumer: basic.deliver (simulate_transient_db_error=True, đọc x-retry-count)
+    alt x-retry-count < 3 (Chưa quá ngưỡng thử lại)
+        Consumer->>Ex: Tái publish (rk=tuition.retry, header x-retry-count + 1)
+        Ex->>RetryQ: Lưu vào tuition.retry (TTL=3000ms)
+        Consumer->>MainQ: basic.ack() (xác nhận tin gốc đã chuyển nhánh retry)
+        Note over RetryQ: Hết 3 giây TTL -> tự dead-letter<br/>(gắn header x-death, rk=tuition.created)
+        RetryQ->>Ex: Dead-letter về tuition.exchange
+        Ex->>MainQ: Quay lại tuition.queue để xử lý lại
+    else x-retry-count >= 3 (Quá 3 lần thử lại)
+        Note over Consumer: Ghi log TRANSIENT_ERROR_RETRY (max retries exceeded)
+        Consumer->>-MainQ: basic.nack(requeue=False)
+        MainQ->>DLQ: Dead-letter qua tuition.dlx -> tuition.dlq (cách ly)
+    end

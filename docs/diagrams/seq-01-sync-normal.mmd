@@ -1,0 +1,29 @@
+sequenceDiagram
+    autonumber
+    actor Client as Client / Dashboard
+    participant Academic as academic-service (:8001)
+    participant AcadDB as academic-db
+    participant FinanceAPI as finance-api (:8002)
+    participant FinDB as finance-db
+
+    Note over Client,FinDB: Kịch bản 1 (Baseline) — Tích hợp Đồng bộ (REST) hoạt động bình thường
+
+    Client->>+Academic: POST /academic/tuition/sync<br/>(student_id, semester, credits, amount)
+    Academic->>AcadDB: INSERT tuition_requests<br/>(request_id=UUID, mode=SYNC, status=PENDING, sent_at UTC)
+    AcadDB-->>Academic: OK
+
+    Academic->>+FinanceAPI: HTTP POST /api/tuition<br/>Header X-Request-ID, timeout=3.0s (Blocking Wait)
+    Note right of FinanceAPI: Ghi received_at (UTC)<br/>Kiểm tra amount > 0, student_id != ""<br/>Đọc artificial_delay_ms (300ms) & sleep
+
+    FinanceAPI->>+FinDB: BEGIN TRANSACTION
+    FinDB->>FinDB: INSERT tuition_invoices (source_mode=SYNC)
+    FinDB->>FinDB: INSERT finance_processing_logs<br/>(PROCESSED, queue_wait=0, processing_ms, e2e_ms)
+    FinDB-->>-FinanceAPI: COMMIT (invoice_id, processed_at UTC)
+
+    FinanceAPI-->>-Academic: HTTP 201 Created (FinanceSyncResponse)
+
+    Note left of Academic: Ghi response_received_at (UTC)<br/>api_response_time_ms = t_resp - t_sent
+    Academic->>AcadDB: UPDATE tuition_requests<br/>(status=COMPLETED, response_received_at, api_response_time_ms)
+    AcadDB-->>Academic: OK
+
+    Academic-->>-Client: HTTP 200 OK (AcademicTuitionResponse + finance_result)
