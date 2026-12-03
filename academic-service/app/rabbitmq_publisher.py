@@ -59,6 +59,7 @@ class RabbitMQPublisher:
         self._connection: AbstractRobustConnection | None = None
         self._channel: AbstractRobustChannel | None = None
         self._exchange: AbstractRobustExchange | None = None
+        self._generation: int = 0
 
     @property
     def is_connected(self) -> bool:
@@ -71,78 +72,80 @@ class RabbitMQPublisher:
         )
 
     async def ensure_ready(self) -> AbstractRobustExchange:
-        if (
-            self._connection is not None
-            and not self._connection.is_closed
-            and self._channel is not None
-            and not self._channel.is_closed
-            and self._exchange is not None
-        ):
-            return self._exchange
+        exchange, _ = await self._ensure_ready_with_gen()
+        return exchange
+
+    async def _ensure_ready_with_gen(self) -> tuple[AbstractRobustExchange, int]:
+        if self.is_connected and self._exchange is not None:
+            return self._exchange, self._generation
 
         async with self._lock:
-            if (
-                self._connection is not None
-                and not self._connection.is_closed
-                and self._channel is not None
-                and not self._channel.is_closed
-                and self._exchange is not None
-            ):
-                return self._exchange
+            if self.is_connected and self._exchange is not None:
+                return self._exchange, self._generation
 
             await self._reset_handles()
 
-            self._connection = await asyncio.wait_for(
-                aio_pika.connect_robust(
-                    self.amqp_url,
-                    timeout=self.publish_timeout_sec,
-                    reconnect_interval=1.0,
-                ),
-                timeout=self.publish_timeout_sec,
-            )
-            self._channel = await asyncio.wait_for(
-                self._connection.channel(
-                    publisher_confirms=True,
-                    on_return_raises=True,
-                ),
-                timeout=self.publish_timeout_sec,
-            )
-
-            dlx = await self._channel.declare_exchange(
-                self.dlx_name, ExchangeType.DIRECT, durable=True
-            )
-            dlq = await self._channel.declare_queue(self.dlq_name, durable=True)
-            await dlq.bind(dlx, routing_key=self.dlq_routing_key)
-
-            self._exchange = await self._channel.declare_exchange(
-                self.exchange_name, ExchangeType.DIRECT, durable=True
-            )
             try:
-                main_queue = await self._channel.declare_queue(
-                    self.queue_name,
-                    durable=True,
-                    arguments={
-                        "x-dead-letter-exchange": self.dlx_name,
-                        "x-dead-letter-routing-key": self.dlq_routing_key,
-                    },
-                )
-                await main_queue.bind(self._exchange, routing_key=self.routing_key)
-            except ChannelPreconditionFailed:
-                # Existing queue declared via definitions.json with custom args: reopen channel & verify passive
-                self._channel = await self._connection.channel(
-                    publisher_confirms=True,
-                    on_return_raises=True,
-                )
-                self._exchange = await self._channel.declare_exchange(
-                    self.exchange_name, ExchangeType.DIRECT, durable=True
-                )
-                await self._channel.declare_queue(self.queue_name, passive=True)
+                async with asyncio.timeout(self.publish_timeout_sec):
+                    self._connection = await aio_pika.connect_robust(
+                        self.amqp_url,
+                        timeout=self.publish_timeout_sec,
+                        reconnect_interval=1.0,
+                    )
+                    self._channel = await self._connection.channel(
+                        publisher_confirms=True,
+                        on_return_raises=True,
+                    )
 
+                    try:
+                        dlx = await self._channel.declare_exchange(
+                            self.dlx_name, ExchangeType.DIRECT, durable=True
+                        )
+                        dlq = await self._channel.declare_queue(self.dlq_name, durable=True)
+                        await dlq.bind(dlx, routing_key=self.dlq_routing_key)
+
+                        self._exchange = await self._channel.declare_exchange(
+                            self.exchange_name, ExchangeType.DIRECT, durable=True
+                        )
+                        main_queue = await self._channel.declare_queue(
+                            self.queue_name,
+                            durable=True,
+                            arguments={
+                                "x-dead-letter-exchange": self.dlx_name,
+                                "x-dead-letter-routing-key": self.dlq_routing_key,
+                            },
+                        )
+                        await main_queue.bind(self._exchange, routing_key=self.routing_key)
+                    except ChannelPreconditionFailed:
+                        if self._channel is not None and not self._channel.is_closed:
+                            try:
+                                await self._channel.close()
+                            except Exception:
+                                pass
+                        self._channel = await self._connection.channel(
+                            publisher_confirms=True,
+                            on_return_raises=True,
+                        )
+                        self._exchange = await self._channel.declare_exchange(
+                            self.exchange_name, ExchangeType.DIRECT, durable=True
+                        )
+                        main_queue = await self._channel.declare_queue(
+                            self.queue_name, passive=True
+                        )
+                        await main_queue.bind(self._exchange, routing_key=self.routing_key)
+            except Exception:
+                await self._reset_handles()
+                raise
+
+            self._generation += 1
             logger.info(
                 "RabbitMQ publisher connected with confirms enabled",
-                extra={"event": "RABBITMQ_PUBLISHER_READY"},
+                extra={
+                    "event": "RABBITMQ_PUBLISHER_READY",
+                    "generation": self._generation,
+                },
             )
-            return self._exchange
+            return self._exchange, self._generation
 
     async def publish_tuition(
         self,
@@ -160,15 +163,13 @@ class RabbitMQPublisher:
             timestamp=payload.sent_at,
         )
 
+        used_gen: int | None = None
         try:
-            exchange = await self.ensure_ready()
-            confirmation = await asyncio.wait_for(
-                exchange.publish(
-                    msg,
-                    routing_key=target_key,
-                    mandatory=True,
-                    timeout=self.publish_timeout_sec,
-                ),
+            exchange, used_gen = await self._ensure_ready_with_gen()
+            confirmation = await exchange.publish(
+                msg,
+                routing_key=target_key,
+                mandatory=True,
                 timeout=self.publish_timeout_sec,
             )
 
@@ -198,7 +199,7 @@ class RabbitMQPublisher:
 
         except DeliveryError as exc:
             now = utc_now()
-            text = str(exc)
+            text = str(exc) or type(exc).__name__
             is_unroutable = (
                 "NO_ROUTE" in text.upper()
                 or "RETURN" in text.upper()
@@ -213,11 +214,28 @@ class RabbitMQPublisher:
                 error_code=err_code,
                 error_message=err_msg,
             )
-        except (AMQPException, asyncio.TimeoutError, ConnectionError, OSError, RuntimeError) as exc:
+        except asyncio.TimeoutError as exc:
             now = utc_now()
-            async with self._lock:
-                await self._reset_handles()
-            err_code, err_msg = format_broker_error(str(exc) or type(exc).__name__, unroutable=False)
+            if used_gen is not None and not self.is_connected:
+                await self._reset_handles_if_generation(used_gen)
+            err_code, err_msg = format_broker_error(
+                str(exc) or "Publish/confirm timeout", unroutable=False
+            )
+            return PublishOutcome(
+                status=AcademicRequestStatus.PUBLISH_FAILED,
+                http_response_code=503,
+                broker_confirmed_at=None,
+                api_response_time_ms=calc_duration_ms(payload.sent_at, now),
+                error_code=err_code,
+                error_message=err_msg,
+            )
+        except (AMQPException, ConnectionError, OSError, RuntimeError) as exc:
+            now = utc_now()
+            if used_gen is not None:
+                await self._reset_handles_if_generation(used_gen)
+            err_code, err_msg = format_broker_error(
+                str(exc) or type(exc).__name__, unroutable=False
+            )
             return PublishOutcome(
                 status=AcademicRequestStatus.PUBLISH_FAILED,
                 http_response_code=503,
@@ -229,7 +247,14 @@ class RabbitMQPublisher:
 
     async def close(self) -> None:
         async with self._lock:
+            self._generation += 1
             await self._reset_handles()
+
+    async def _reset_handles_if_generation(self, stale_gen: int) -> None:
+        async with self._lock:
+            if self._generation == stale_gen:
+                self._generation += 1
+                await self._reset_handles()
 
     async def _reset_handles(self) -> None:
         self._exchange = None

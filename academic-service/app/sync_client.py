@@ -1,4 +1,4 @@
-"""Synchronous REST HTTP client for calling Finance API (G3-02)."""
+"""Synchronous REST HTTP client for calling Finance API (G3-02/G3-03)."""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 import httpx
+from pydantic import ValidationError
 
 from shared.logger import calc_duration_ms, get_logger, utc_now
 from shared.schemas import (
@@ -78,7 +79,7 @@ async def send_tuition_sync(
     last_status = AcademicRequestStatus.CONNECTION_REFUSED
     last_http_out = 503
     last_upstream_code: int | None = None
-    last_error_code = "FINANCE_UNREACHABLE"
+    last_error_code = "FINANCE_CONNECTION_REFUSED"
     last_error_msg = "Không thể kết nối tới Finance API"
     retries_used = 0
 
@@ -106,9 +107,31 @@ async def send_tuition_sync(
             last_upstream_code = resp.status_code
 
             if resp.status_code in (200, 201):
+                try:
+                    fin_result = FinanceSyncResponse.model_validate(resp.json())
+                except (ValueError, ValidationError) as decode_exc:
+                    received_at = utc_now()
+                    api_ms = calc_duration_ms(message.sent_at, received_at)
+                    err_code, err_msg = format_sync_error(
+                        status=AcademicRequestStatus.HTTP_5XX,
+                        upstream_code=resp.status_code,
+                        detail=f"Phản hồi JSON không hợp lệ từ Finance: {decode_exc}",
+                        timeout_sec=timeout_sec,
+                        retry_count=retries_used,
+                    )
+                    return SyncCallOutcome(
+                        status=AcademicRequestStatus.HTTP_5XX,
+                        http_response_code=502,
+                        upstream_status_code=resp.status_code,
+                        response_received_at=received_at,
+                        api_response_time_ms=api_ms,
+                        retry_count=retries_used,
+                        error_code=err_code,
+                        error_message=err_msg,
+                    )
+
                 received_at = utc_now()
                 api_ms = calc_duration_ms(message.sent_at, received_at)
-                fin_result = FinanceSyncResponse.model_validate(resp.json())
                 return SyncCallOutcome(
                     status=AcademicRequestStatus.COMPLETED,
                     http_response_code=200,
@@ -120,7 +143,6 @@ async def send_tuition_sync(
                 )
 
             if 400 <= resp.status_code < 500:
-                # Business / validation error: DO NOT retry even when sync_retry=True
                 received_at = utc_now()
                 api_ms = calc_duration_ms(message.sent_at, received_at)
                 detail = _extract_error_detail(resp)
@@ -142,15 +164,37 @@ async def send_tuition_sync(
                     error_message=err_msg,
                 )
 
-            # 5xx server error -> eligible for retry if retry_enabled
-            last_status = AcademicRequestStatus.HTTP_5XX
-            last_http_out = 502
-            last_error_code, last_error_msg = format_sync_error(
+            if resp.status_code >= 500:
+                last_status = AcademicRequestStatus.HTTP_5XX
+                last_http_out = 502
+                last_error_code, last_error_msg = format_sync_error(
+                    status=AcademicRequestStatus.HTTP_5XX,
+                    upstream_code=resp.status_code,
+                    detail=_extract_error_detail(resp),
+                    timeout_sec=timeout_sec,
+                    retry_count=retries_used,
+                )
+                continue
+
+            # Unexpected 2xx/3xx status -> return immediately without retry
+            received_at = utc_now()
+            api_ms = calc_duration_ms(message.sent_at, received_at)
+            err_code, err_msg = format_sync_error(
                 status=AcademicRequestStatus.HTTP_5XX,
                 upstream_code=resp.status_code,
-                detail=_extract_error_detail(resp),
+                detail=f"Unexpected HTTP status {resp.status_code}",
                 timeout_sec=timeout_sec,
                 retry_count=retries_used,
+            )
+            return SyncCallOutcome(
+                status=AcademicRequestStatus.HTTP_5XX,
+                http_response_code=502,
+                upstream_status_code=resp.status_code,
+                response_received_at=received_at,
+                api_response_time_ms=api_ms,
+                retry_count=retries_used,
+                error_code=err_code,
+                error_message=err_msg,
             )
 
         except httpx.TimeoutException as exc:
@@ -160,7 +204,7 @@ async def send_tuition_sync(
             last_error_code, last_error_msg = format_sync_error(
                 status=AcademicRequestStatus.TIMEOUT,
                 upstream_code=None,
-                detail=str(exc),
+                detail=str(exc) or type(exc).__name__,
                 timeout_sec=timeout_sec,
                 retry_count=retries_used,
             )
@@ -171,7 +215,7 @@ async def send_tuition_sync(
             last_error_code, last_error_msg = format_sync_error(
                 status=AcademicRequestStatus.CONNECTION_REFUSED,
                 upstream_code=None,
-                detail=str(exc),
+                detail=str(exc) or type(exc).__name__,
                 timeout_sec=timeout_sec,
                 retry_count=retries_used,
             )
