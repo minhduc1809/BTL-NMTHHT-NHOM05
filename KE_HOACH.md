@@ -23,21 +23,21 @@
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
 | **Linh** | System Architect & Academic Service | 18 | 23 | 12 | 12 | 66,7% |
 | **Phúc** | Middleware RabbitMQ & Finance Service | 18 | 17 | 16 | 9 | 50,0% |
-| **Đức** | Dashboard, QA Testing, Benchmark & Báo cáo | 18 | 12 | 15 | 3 | 16,7% |
+| **Đức** | Dashboard, QA Testing, Benchmark & Báo cáo | 18 | 12 | 15 | 5 | 27,8% |
 | **Cả nhóm** | Đầu việc chung & Phối hợp nhóm | 4 | 6 | 4 | 0 | 0,0% |
-| **Tổng cộng** | **Toàn bộ dự án** | **58** | **58** | **47** | **24** | **41,4%** |
+| **Tổng cộng** | **Toàn bộ dự án** | **58** | **58** | **47** | **26** | **44,8%** |
 
 ### 1.3. Thống kê Tiến độ theo Giai đoạn Dự án
 
 | Giai đoạn | Tổng đầu việc | Chưa bắt đầu | Đang làm | Đang review | Hoàn thành | % Tiến độ |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Giai đoạn 1:** Lý thuyết & Thiết kế | 10 | 2 | 0 | 0 | 8 | 80,0% |
-| **Giai đoạn 2:** Hạ tầng & Môi trường | 7 | 1 | 0 | 0 | 6 | 85,7% |
+| **Giai đoạn 1:** Lý thuyết & Thiết kế | 10 | 1 | 0 | 0 | 9 | 90,0% |
+| **Giai đoạn 2:** Hạ tầng & Môi trường | 7 | 0 | 1 | 0 | 6 | 85,7% |
 | **Giai đoạn 3:** Lập trình tích hợp | 15 | 5 | 0 | 0 | 10 | 66,7% |
 | **Giai đoạn 4:** Dashboard & Thực nghiệm | 13 | 13 | 0 | 0 | 0 | 0,0% |
-| **Giai đoạn 5:** Báo cáo học thuật | 7 | 7 | 0 | 0 | 0 | 0,0% |
+| **Giai đoạn 5:** Báo cáo học thuật | 7 | 6 | 0 | 0 | 1 | 14,3% |
 | **Giai đoạn 6:** Slide & Bảo vệ | 6 | 6 | 0 | 0 | 0 | 0,0% |
-| **Tổng cộng** | **58** | **34** | **0** | **0** | **24** | **41,4%** |
+| **Tổng cộng** | **58** | **31** | **1** | **0** | **26** | **44,8%** |
 
 ---
 
@@ -55,7 +55,7 @@
 | [x] | `G1-06` | Thiết kế Message Schema & RabbitMQ Topology đầy đủ | Chốt JSON message (`request_id`, `student_id`, `semester`, `amount`, `sent_at` UTC), Direct Exchange, Main Queue, Retry Queue (TTL/`x-death`), DLX & `tuition.dlq` | Phúc | Linh | Nhờ AI rà soát topology tránh vòng lặp vô hạn giữa Retry và DLQ | Tài liệu `rabbitmq-topology.md` | Cao |
 | [x] | `G1-07` | Thiết kế DB Schema hỗ trợ bật/tắt Idempotency linh hoạt | Bỏ `UNIQUE` cứng trên `tuition_invoices`; tách bảng khóa riêng `processed_requests` (`request_id` PK), bảng `finance_processing_logs` (lưu cờ `redelivered`) và bảng `finance_runtime_config` (lưu cờ cấu hình bền vững trong DB) | Linh | Phúc | Dùng AI sinh script SQL DDL PostgreSQL chuẩn có index tối ưu | File `init_academic.sql` & `init_finance.sql` | Cao |
 | [x] | `G1-08` | Chuẩn hóa Múi giờ UTC, Correlation ID & 4 chỉ số độ trễ | Quy định dùng `TIMESTAMPTZ` (UTC ISO-8601 độ chính xác ms) chống lệch giờ +7; gắn `request_id` xuyên suốt log; định nghĩa 4 chỉ số: API Response Time, Queue Wait Time, Processing Time, E2E Latency | Linh | Đức | Nhờ AI rà soát công thức tính 4 mốc thời gian không bị âm/lệch | Tài liệu `metrics-and-logging-spec.md` | Cao |
-| [ ] | `G1-09` | Vẽ 5 Sơ đồ tuần tự (Sequence Diagrams) | Vẽ luồng: (1) Sync bình thường, (2) Sync khi Finance sập/retry, (3) Async khi Finance sập/bật lại, (4) Async crash trước ACK + Idempotency, (5) Poison Message đẩy sang DLQ | Đức | Linh | Dùng AI sinh mã Mermaid Sequence Diagram sắc nét | 5 ảnh Sequence Diagram chuẩn báo cáo | Trung bình |
+| [x] | `G1-09` | Vẽ 5 Sơ đồ tuần tự (Sequence Diagrams) | Vẽ luồng: (1) Sync bình thường, (2) Sync khi Finance sập/retry, (3) Async khi Finance sập/bật lại, (4) Async crash trước ACK + Idempotency, (5) Poison Message đẩy sang DLQ | Đức | Linh | Dùng AI sinh mã Mermaid Sequence Diagram sắc nét | 5 ảnh Sequence Diagram chuẩn báo cáo | Trung bình |
 | [ ] | `G1-10` | Rà soát, lập Ma trận bám sát đề bài & Design Freeze | Đối chiếu 100% yêu cầu Chủ đề 06 với bản thiết kế để chốt schema, API, topology trước khi lập trình | Cả nhóm | Cả nhóm | Dùng AI kiểm tra lỗ hổng logic toàn bộ thiết kế Giai đoạn 1 | Biên bản chốt thiết kế + Ma trận yêu cầu | Cao |
 
 ---
@@ -120,7 +120,7 @@
 
 | Trạng thái | Mã CV | Đầu việc cụ thể | Mô tả chi tiết & Yêu cầu kỹ thuật | Phụ trách | Hỗ trợ / Review | Cách tận dụng AI | Đầu ra cần nộp | Ưu tiên |
 | :---: | :---: | :--- | :--- | :---: | :---: | :--- | :--- | :---: |
-| [ ] | `G5-01` | Viết Chương 1 & 2: Đặt vấn đề và Cơ sở lý thuyết | Trình bày bài toán Academic-Finance, Middleware, Sync/Async, MOM, tính sẵn sàng, xác nhận xử lý, lưu bền vững, tính nhất quán và xử lý lỗi bám sát đề bài | Đức | Linh | Dùng AI rà soát văn phong học thuật, chuẩn hóa thuật ngữ Việt-Anh | Chương 1 & 2 hoàn chỉnh trong báo cáo | Cao |
+| [x] | `G5-01` | Viết Chương 1 & 2: Đặt vấn đề và Cơ sở lý thuyết | Trình bày bài toán Academic-Finance, Middleware, Sync/Async, MOM, tính sẵn sàng, xác nhận xử lý, lưu bền vững, tính nhất quán và xử lý lỗi bám sát đề bài | Đức | Linh | Dùng AI rà soát văn phong học thuật, chuẩn hóa thuật ngữ Việt-Anh | Chương 1 & 2 hoàn chỉnh trong báo cáo | Cao |
 | [ ] | `G5-02` | Viết Chương 3: Thiết kế kiến trúc 6 container & Cấu hình kỹ thuật | Trình bày sơ đồ kiến trúc, 5 Sequence Diagrams, thiết kế tách bảng `processed_requests`, cấu hình RabbitMQ (hostname cố định, durable, `delivery_mode=2`, `manual_ack`, `prefetch=1`, Retry/DLQ) | Linh | Phúc | Dùng AI định dạng trích đoạn cấu hình & bảng schema gọn gàng | Chương 3 hoàn chỉnh kèm sơ đồ & bảng cấu hình | Cao |
 | [ ] | `G5-03` | Viết Chương 4: Kết quả thực nghiệm & Đánh giá 8 kịch bản | Tổng hợp kết quả 8 kịch bản test, bảng số liệu đo 4 chỉ số thời gian/độ trễ, 5 biểu đồ và ảnh chụp thực tế từ Dashboard & RabbitMQ UI | Đức | Phúc | Nhờ AI hỗ trợ diễn giải sâu ý nghĩa số liệu từ các file CSV | Chương 4 hoàn chỉnh giàu bằng chứng định lượng | Cao |
 | [ ] | `G5-04` | Viết Chương 5: Thảo luận chuyên sâu (Xử lý lặp, Outbox & Trade-offs) | Phân tích sâu At-least-once delivery, Idempotency, Dual-Write & Transactional Outbox Pattern (từ Kịch bản 8), Quorum Queues, và bảng so sánh đánh đổi 8 tiêu chí Sync vs Async | Phúc | Đức | Dùng AI phản biện lại lập luận để nâng độ sâu học thuật | Chương 5 sắc bén, giải quyết vượt mức yêu cầu đề | Cao |
