@@ -1,7 +1,8 @@
-"""Finance consumer worker (G3-08/G3-09) — run with `python -m app.consumer`."""
+"""Finance consumer worker (G3-08/G3-09/G3-10) — run with `python -m app.consumer`."""
 
 import asyncio
 import json
+import os
 
 import aio_pika
 from aio_pika import IncomingMessage
@@ -107,6 +108,10 @@ async def handle_message(message: IncomingMessage, channel: aio_pika.Channel) ->
         )
         return "dlq"
 
+    # Crash-before-ACK simulation (CHK-07): crash only on the first delivery
+    crash_after_commit = config.simulate_crash_before_ack and not message.redelivered
+    action_result = "CRASH_BEFORE_ACK" if crash_after_commit else "PROCESSED"
+
     if config.artificial_delay_ms > 0:
         await asyncio.sleep(config.artificial_delay_ms / 1000)
 
@@ -123,7 +128,20 @@ async def handle_message(message: IncomingMessage, channel: aio_pika.Channel) ->
                 channel="ASYNC",
                 redelivered=message.redelivered,
                 retry_attempt=_retry_count(message),
+                action_result=action_result,
             )
+
+    if crash_after_commit:
+        logger.info(
+            "crash before ACK triggered",
+            extra={
+                "event": "CRASH_BEFORE_ACK_TRIGGERED",
+                "request_id": request_id,
+                "invoice_id": result.invoice_id,
+            },
+        )
+        # Terminate before ACK: RabbitMQ redelivers with redelivered=True (G4-08/G4-09)
+        os._exit(1)
 
     logger.info(
         "message processed",

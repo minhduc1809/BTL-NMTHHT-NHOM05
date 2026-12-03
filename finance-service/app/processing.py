@@ -1,4 +1,4 @@
-"""Shared invoice + processing-log persistence (G3-07/G3-08)."""
+"""Shared invoice + processing-log persistence (G3-07/G3-08/G3-10)."""
 
 from dataclasses import dataclass
 from datetime import datetime
@@ -27,6 +27,7 @@ async def persist_invoice(
     channel: str,
     redelivered: bool = False,
     retry_attempt: int = 0,
+    action_result: str = "PROCESSED",
 ) -> ProcessingMetrics:
     """Insert tuition_invoices + finance_processing_logs atomically (G1-07)."""
     queue_wait_ms = (
@@ -61,13 +62,14 @@ async def persist_invoice(
             (request_id, channel, redelivered, retry_attempt, idempotency_enabled,
              action_result, sent_at, received_at, processed_at,
              queue_wait_time_ms, processing_time_ms, e2e_latency_ms)
-        VALUES ($1, $2, $3, $4, $5, 'PROCESSED', $6, $7, $8, $9, $10, $11)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
         """,
         payload.request_id,
         channel,
         redelivered,
         retry_attempt,
         idempotency_enabled,
+        action_result,
         payload.sent_at,
         received_at,
         processed_at,
