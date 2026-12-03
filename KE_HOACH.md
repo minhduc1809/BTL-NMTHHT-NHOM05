@@ -22,10 +22,10 @@
 | Người phụ trách | Vai trò chính | Số đầu việc phụ trách | Số việc hỗ trợ / Review | Số việc ưu tiên Cao | Hoàn thành | Tỷ lệ |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
 | **Linh** | System Architect & Academic Service | 18 | 23 | 12 | 6 | 33,3% |
-| **Phúc** | Middleware RabbitMQ & Finance Service | 18 | 17 | 16 | 6 | 33,3% |
+| **Phúc** | Middleware RabbitMQ & Finance Service | 18 | 17 | 16 | 7 | 38,9% |
 | **Đức** | Dashboard, QA Testing, Benchmark & Báo cáo | 18 | 12 | 15 | 3 | 16,7% |
 | **Cả nhóm** | Đầu việc chung & Phối hợp nhóm | 4 | 6 | 4 | 0 | 0,0% |
-| **Tổng cộng** | **Toàn bộ dự án** | **58** | **58** | **47** | **15** | **25,9%** |
+| **Tổng cộng** | **Toàn bộ dự án** | **58** | **58** | **47** | **16** | **27,6%** |
 
 ### 1.3. Thống kê Tiến độ theo Giai đoạn Dự án
 
@@ -33,11 +33,11 @@
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Giai đoạn 1:** Lý thuyết & Thiết kế | 10 | 2 | 0 | 0 | 8 | 80,0% |
 | **Giai đoạn 2:** Hạ tầng & Môi trường | 7 | 2 | 0 | 0 | 5 | 71,4% |
-| **Giai đoạn 3:** Lập trình tích hợp | 15 | 13 | 0 | 0 | 2 | 13,3% |
+| **Giai đoạn 3:** Lập trình tích hợp | 15 | 12 | 0 | 0 | 3 | 20,0% |
 | **Giai đoạn 4:** Dashboard & Thực nghiệm | 13 | 13 | 0 | 0 | 0 | 0,0% |
 | **Giai đoạn 5:** Báo cáo học thuật | 7 | 7 | 0 | 0 | 0 | 0,0% |
 | **Giai đoạn 6:** Slide & Bảo vệ | 6 | 6 | 0 | 0 | 0 | 0,0% |
-| **Tổng cộng** | **58** | **43** | **0** | **0** | **15** | **25,9%** |
+| **Tổng cộng** | **58** | **42** | **0** | **0** | **16** | **27,6%** |
 
 ---
 
@@ -85,7 +85,7 @@
 | [ ] | `G3-05` | Bật Publisher Confirms & xử lý ngoại lệ khi RabbitMQ gián đoạn | Chờ xác nhận Broker trước khi cập nhật `QUEUED`; nếu RabbitMQ tắt hoặc unroutable thì cập nhật `PUBLISH_FAILED` và trả HTTP 503 rõ ràng | Linh | Phúc | Nhờ AI kiểm tra xử lý `publisher_confirms` trong `aio-pika` | Publisher đảm bảo an toàn gửi tin & bắt lỗi Broker | Cao |
 | [x] | `G3-06` | Dựng khung Finance API (FastAPI) & API cấu hình động | Khởi tạo container `finance-api` kết nối `finance_db`, viết endpoint đọc/cập nhật bảng `finance_runtime_config` (`delay_ms`, `crash_mode`, `idempotency_enabled`) | Phúc | Linh | Dùng AI sinh CRUD cấu hình lưu DB giúp giữ cờ khi consumer restart | Service `finance-api` chạy ổn định ở port `8002` | Cao |
 | [x] | `G3-07` | Code REST Endpoint `POST /api/tuition` phía Finance API | Tiếp nhận yêu cầu đồng bộ, kiểm tra dữ liệu hợp lệ (`amount > 0`), áp dụng `artificial_delay_ms` từ DB để mô phỏng xử lý, lưu `tuition_invoices` + log | Phúc | Linh | Dùng AI thêm logic đo chính xác `received_at` và `processed_at` UTC | Endpoint `POST /api/tuition` hoạt động chuẩn | Cao |
-| [ ] | `G3-08` | Code Finance Consumer (`connect_robust`, Manual ACK & `Prefetch=1`) | Worker riêng trên container `finance-consumer` dùng `aio-pika` `connect_robust`, `auto_ack=False`, `prefetch_count=1`; chỉ gọi `message.ack()` sau khi commit DB | Phúc | Linh | Dùng AI kiểm tra luồng `try/except` bảo đảm không rò rỉ Unacked | Worker `finance-consumer` tiêu thụ hàng đợi ổn định | Cao |
+| [x] | `G3-08` | Code Finance Consumer (`connect_robust`, Manual ACK & `Prefetch=1`) | Worker riêng trên container `finance-consumer` dùng `aio-pika` `connect_robust`, `auto_ack=False`, `prefetch_count=1`; chỉ gọi `message.ack()` sau khi commit DB | Phúc | Linh | Dùng AI kiểm tra luồng `try/except` bảo đảm không rò rỉ Unacked | Worker `finance-consumer` tiêu thụ hàng đợi ổn định | Cao |
 | [ ] | `G3-09` | Phân luồng lỗi: Retry Queue (lỗi tạm) vs DLX/DLQ (Poison Message) | Dữ liệu sai (`amount <= 0`, lỗi JSON) gọi `nack(requeue=False)` đẩy thẳng vào `tuition.dlq`; lỗi tạm thời (DB bận giả lập) thử lại qua Retry Queue tối đa 3 lần trước khi sang DLQ | Phúc | Linh | Nhờ AI sinh cấu hình `x-dead-letter-exchange` và đếm header `x-death` | Queue `tuition.dlq` và `tuition.retry` hoạt động chuẩn | Cao |
 | [ ] | `G3-10` | Cài đặt cơ chế Crash-Before-ACK thông minh (chống crash-loop) | Khi cờ `simulate_crash_before_ack=true` trong DB VÀ `message.redelivered == False`: lưu xong hóa đơn vào DB rồi thoát tiến trình `os._exit(1)` trước ACK; lần `redelivered=True` chạy tiếp bình thường | Phúc | Đức | Nhờ AI rà soát điều kiện `redelivered` tránh consumer crash vô tận | Cơ chế mô phỏng lặp thông điệp chạy mượt, không treo | Cao |
 | [ ] | `G3-11` | Cài đặt cơ chế bật/tắt Idempotency linh hoạt qua `processed_requests` | Trong cùng 1 DB transaction: khi bật Idempotency thì `INSERT processed_requests ON CONFLICT DO NOTHING` (trùng → ghi log `DUPLICATE_SKIPPED` & ACK); khi tắt → bỏ qua bảng khóa để tạo 2 hóa đơn trùng | Phúc | Linh | Dùng AI viết transaction PostgreSQL an toàn chống race condition | Chặn lặp 100% khi bật, tạo 2 dòng trực quan khi tắt | Cao |
