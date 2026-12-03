@@ -21,11 +21,11 @@
 
 | Người phụ trách | Vai trò chính | Số đầu việc phụ trách | Số việc hỗ trợ / Review | Số việc ưu tiên Cao | Hoàn thành | Tỷ lệ |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| **Linh** | System Architect & Academic Service | 18 | 23 | 12 | 11 | 61,1% |
+| **Linh** | System Architect & Academic Service | 18 | 23 | 12 | 12 | 66,7% |
 | **Phúc** | Middleware RabbitMQ & Finance Service | 18 | 17 | 16 | 9 | 50,0% |
 | **Đức** | Dashboard, QA Testing, Benchmark & Báo cáo | 18 | 12 | 15 | 3 | 16,7% |
 | **Cả nhóm** | Đầu việc chung & Phối hợp nhóm | 4 | 6 | 4 | 0 | 0,0% |
-| **Tổng cộng** | **Toàn bộ dự án** | **58** | **58** | **47** | **23** | **39,7%** |
+| **Tổng cộng** | **Toàn bộ dự án** | **58** | **58** | **47** | **24** | **41,4%** |
 
 ### 1.3. Thống kê Tiến độ theo Giai đoạn Dự án
 
@@ -33,11 +33,11 @@
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Giai đoạn 1:** Lý thuyết & Thiết kế | 10 | 2 | 0 | 0 | 8 | 80,0% |
 | **Giai đoạn 2:** Hạ tầng & Môi trường | 7 | 1 | 0 | 0 | 6 | 85,7% |
-| **Giai đoạn 3:** Lập trình tích hợp | 15 | 6 | 0 | 0 | 9 | 60,0% |
+| **Giai đoạn 3:** Lập trình tích hợp | 15 | 5 | 0 | 0 | 10 | 66,7% |
 | **Giai đoạn 4:** Dashboard & Thực nghiệm | 13 | 13 | 0 | 0 | 0 | 0,0% |
 | **Giai đoạn 5:** Báo cáo học thuật | 7 | 7 | 0 | 0 | 0 | 0,0% |
 | **Giai đoạn 6:** Slide & Bảo vệ | 6 | 6 | 0 | 0 | 0 | 0,0% |
-| **Tổng cộng** | **58** | **35** | **0** | **0** | **23** | **39,7%** |
+| **Tổng cộng** | **58** | **34** | **0** | **0** | **24** | **41,4%** |
 
 ---
 
@@ -82,7 +82,7 @@
 | [x] | `G3-02` | Code nhánh Đồng bộ (REST) kèm Timeout & tùy chọn Sync Retry | Dùng `httpx` gọi `POST http://finance-api:8002/api/tuition` (timeout 3s), bổ sung tùy chọn bật/tắt `sync_retry` (tối đa 2 lần) để so sánh công bằng, lưu `response_received_at` | Linh | Phúc | Nhờ AI viết `httpx.AsyncClient` có bắt riêng lỗi Timeout/ConnectError | Endpoint `POST /academic/tuition/sync` | Cao |
 | [x] | `G3-03` | Code xử lý lỗi & ghi nhận trạng thái nhánh Đồng bộ | Phân loại và lưu chi tiết vào `academic_db`: `COMPLETED`, `TIMEOUT`, `CONNECTION_REFUSED`, `HTTP_5XX` kèm `api_response_time_ms` | Linh | Đức | Dùng AI chuẩn hóa bảng mã lỗi và thông điệp dễ hiểu trên UI | Log trạng thái đồng bộ ghi đầy đủ vào DB | Cao |
 | [x] | `G3-04` | Code nhánh Bất đồng bộ (Academic Publisher dùng `connect_robust`) | Dùng `aio-pika` `connect_robust` tự kết nối lại khi RabbitMQ restart, khai báo durable Exchange/Queue, gửi message `delivery_mode=2`, `mandatory=True` | Linh | Phúc | Dùng AI sinh RabbitMQ Publisher dùng chung channel pool ổn định | Endpoint `POST /academic/tuition/async` | Cao |
-| [ ] | `G3-05` | Bật Publisher Confirms & xử lý ngoại lệ khi RabbitMQ gián đoạn | Chờ xác nhận Broker trước khi cập nhật `QUEUED`; nếu RabbitMQ tắt hoặc unroutable thì cập nhật `PUBLISH_FAILED` và trả HTTP 503 rõ ràng | Linh | Phúc | Nhờ AI kiểm tra xử lý `publisher_confirms` trong `aio-pika` | Publisher đảm bảo an toàn gửi tin & bắt lỗi Broker | Cao |
+| [x] | `G3-05` | Bật Publisher Confirms & xử lý ngoại lệ khi RabbitMQ gián đoạn | Chờ xác nhận Broker trước khi cập nhật `QUEUED`; nếu RabbitMQ tắt hoặc unroutable thì cập nhật `PUBLISH_FAILED` và trả HTTP 503 rõ ràng | Linh | Phúc | Nhờ AI kiểm tra xử lý `publisher_confirms` trong `aio-pika` | Publisher đảm bảo an toàn gửi tin & bắt lỗi Broker | Cao |
 | [x] | `G3-06` | Dựng khung Finance API (FastAPI) & API cấu hình động | Khởi tạo container `finance-api` kết nối `finance_db`, viết endpoint đọc/cập nhật bảng `finance_runtime_config` (`delay_ms`, `crash_mode`, `idempotency_enabled`) | Phúc | Linh | Dùng AI sinh CRUD cấu hình lưu DB giúp giữ cờ khi consumer restart | Service `finance-api` chạy ổn định ở port `8002` | Cao |
 | [x] | `G3-07` | Code REST Endpoint `POST /api/tuition` phía Finance API | Tiếp nhận yêu cầu đồng bộ, kiểm tra dữ liệu hợp lệ (`amount > 0`), áp dụng `artificial_delay_ms` từ DB để mô phỏng xử lý, lưu `tuition_invoices` + log | Phúc | Linh | Dùng AI thêm logic đo chính xác `received_at` và `processed_at` UTC | Endpoint `POST /api/tuition` hoạt động chuẩn | Cao |
 | [x] | `G3-08` | Code Finance Consumer (`connect_robust`, Manual ACK & `Prefetch=1`) | Worker riêng trên container `finance-consumer` dùng `aio-pika` `connect_robust`, `auto_ack=False`, `prefetch_count=1`; chỉ gọi `message.ack()` sau khi commit DB | Phúc | Linh | Dùng AI kiểm tra luồng `try/except` bảo đảm không rò rỉ Unacked | Worker `finance-consumer` tiêu thụ hàng đợi ổn định | Cao |
