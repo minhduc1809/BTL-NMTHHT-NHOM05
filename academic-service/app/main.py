@@ -14,6 +14,7 @@ from shared.logger import get_logger, reset_request_id, set_request_id, utc_now
 from shared.schemas import HealthResponse
 
 from .db import close_pool, create_pool, get_pool
+from .rabbitmq_publisher import close_rabbitmq_publisher, get_rabbitmq_publisher
 from .routers import tuition
 from .sync_client import close_http_client, init_http_client
 
@@ -26,10 +27,19 @@ STATIC_DASHBOARD_DIR = Path(__file__).resolve().parents[1] / "static" / "dashboa
 async def lifespan(_: FastAPI):
     await create_pool()
     await init_http_client()
+    publisher = get_rabbitmq_publisher()
+    try:
+        await publisher.ensure_ready()
+    except Exception as exc:
+        logger.warning(
+            f"RabbitMQ not reachable at startup (will lazy-reconnect): {exc}",
+            extra={"event": "RABBITMQ_LAZY_INIT"},
+        )
     logger.info("academic-service started", extra={"event": "STARTUP"})
     try:
         yield
     finally:
+        await close_rabbitmq_publisher()
         await close_http_client()
         await close_pool()
         logger.info("academic-service stopped", extra={"event": "SHUTDOWN"})

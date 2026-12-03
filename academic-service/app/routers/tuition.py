@@ -22,11 +22,13 @@ from shared.schemas import (
 )
 
 from ..db import get_pool
+from ..rabbitmq_publisher import RabbitMQPublisher, get_rabbitmq_publisher
 from ..repository import (
     get_runtime_config,
     insert_pending_request,
     list_recent_requests,
     reset_academic_state,
+    update_async_result,
     update_runtime_config,
     update_sync_result,
 )
@@ -140,6 +142,99 @@ async def create_tuition_sync(
             api_response_time_ms=outcome.api_response_time_ms,
             retry_count=outcome.retry_count,
             finance_result=outcome.finance_result,
+            error_code=outcome.error_code,
+            error_message=outcome.error_message,
+        )
+        return JSONResponse(
+            status_code=outcome.http_response_code,
+            content=response_payload.model_dump(mode="json"),
+            headers={"X-Request-ID": str(request_id)},
+        )
+    finally:
+        reset_request_id(token)
+
+
+@router.post(
+    "/tuition/async",
+    status_code=202,
+    response_model=AcademicTuitionResponse,
+    responses={
+        503: {
+            "model": AcademicTuitionResponse,
+            "description": "RabbitMQ unavailable or message unroutable (PUBLISH_FAILED, CHK-10)",
+        }
+    },
+)
+async def create_tuition_async(
+    body: TuitionCreateRequest,
+    pool: Pool = Depends(get_pool),
+    publisher: RabbitMQPublisher = Depends(get_rabbitmq_publisher),
+) -> JSONResponse:
+    request_id = uuid4()
+    token = set_request_id(request_id)
+    try:
+        sent_at = utc_now()
+        await insert_pending_request(
+            pool,
+            request_id=request_id,
+            payload=body,
+            mode=IntegrationMode.ASYNC,
+            sync_retry_enabled=False,
+            sent_at=sent_at,
+        )
+
+        msg = TuitionMessagePayload(
+            request_id=request_id,
+            student_id=body.student_id,
+            student_name=body.student_name,
+            semester=body.semester,
+            credits=body.credits,
+            amount=body.amount,
+            sent_at=sent_at,
+        )
+
+        outcome = await publisher.publish_tuition(msg)
+
+        await update_async_result(
+            pool,
+            request_id=request_id,
+            status=outcome.status,
+            broker_confirmed_at=outcome.broker_confirmed_at,
+            api_response_time_ms=outcome.api_response_time_ms,
+            error_code=outcome.error_code,
+            error_message=outcome.error_message,
+        )
+
+        if outcome.status == AcademicRequestStatus.QUEUED:
+            logger.info(
+                "published tuition message with broker confirm",
+                extra={
+                    "event": "TUITION_ASYNC_QUEUED",
+                    "mode": "ASYNC",
+                    "status": outcome.status.value,
+                    "duration_ms": outcome.api_response_time_ms,
+                },
+            )
+        else:
+            logger.error(
+                f"failed to publish tuition message: {outcome.error_message}",
+                extra={
+                    "event": "PUBLISH_FAILED",
+                    "mode": "ASYNC",
+                    "status": outcome.status.value,
+                    "error_code": outcome.error_code,
+                    "duration_ms": outcome.api_response_time_ms,
+                },
+            )
+
+        response_payload = AcademicTuitionResponse(
+            request_id=request_id,
+            mode=IntegrationMode.ASYNC,
+            status=outcome.status,
+            sent_at=sent_at,
+            broker_confirmed_at=outcome.broker_confirmed_at,
+            api_response_time_ms=outcome.api_response_time_ms,
+            retry_count=0,
             error_code=outcome.error_code,
             error_message=outcome.error_message,
         )
