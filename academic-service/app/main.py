@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+import importlib.util
 from contextlib import asynccontextmanager
 from pathlib import Path
 from uuid import uuid4
 
 from asyncpg import Pool
-from fastapi import Depends, FastAPI, Request
+from fastapi import APIRouter, Depends, FastAPI, Request
 from fastapi.staticfiles import StaticFiles
 
 from shared.logger import get_logger, reset_request_id, set_request_id, utc_now
@@ -21,6 +22,26 @@ from .sync_client import close_http_client, init_http_client
 logger = get_logger("academic-service")
 
 STATIC_DASHBOARD_DIR = Path(__file__).resolve().parents[1] / "static" / "dashboard"
+DEFAULT_MONITOR_PATH = Path(__file__).resolve().parent / "routers" / "monitor.py"
+
+
+def load_optional_monitor_router(
+    monitor_path: Path = DEFAULT_MONITOR_PATH,
+) -> APIRouter | None:
+    """Load Đức's monitor router if present without swallowing inner ImportErrors."""
+    if not monitor_path.exists():
+        return None
+    if monitor_path == DEFAULT_MONITOR_PATH:
+        from .routers.monitor import router as monitor_router  # type: ignore[import-not-found]
+
+        return monitor_router
+
+    spec = importlib.util.spec_from_file_location("_dynamic_monitor_check", monitor_path)
+    if spec is None or spec.loader is None:
+        return None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return getattr(module, "router", None)
 
 
 @asynccontextmanager
@@ -73,13 +94,9 @@ async def health(pool: Pool = Depends(get_pool)) -> HealthResponse:
 
 app.include_router(tuition.router)
 
-# Dynamic zero-conflict hook for Đức's /monitor/* router (G3-12 / G3-13)
-try:
-    from .routers.monitor import router as monitor_router  # type: ignore[import-not-found]
-
-    app.include_router(monitor_router)
-except ImportError:
-    pass
+_monitor_router = load_optional_monitor_router()
+if _monitor_router is not None:
+    app.include_router(_monitor_router)
 
 if (STATIC_DASHBOARD_DIR / "index.html").exists():
     app.mount(
@@ -88,13 +105,6 @@ if (STATIC_DASHBOARD_DIR / "index.html").exists():
         name="dashboard",
     )
 else:
-    if STATIC_DASHBOARD_DIR.exists():
-        app.mount(
-            "/static",
-            StaticFiles(directory=str(STATIC_DASHBOARD_DIR)),
-            name="static",
-        )
-
     @app.get("/", include_in_schema=False)
     async def root_placeholder() -> dict[str, str]:
         return {
