@@ -1,0 +1,205 @@
+# =============================================================================
+# Docker Compose — 6-Container Microservices Architecture (G2-02)
+# Author: Linh (System Architect) | Checklists: CHK-02, CHK-03, CHK-08, CHK-09
+# =============================================================================
+
+services:
+  academic-db:
+    image: postgres:16-alpine
+    container_name: academic-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_ACADEMIC_USER:-academic_user}
+      POSTGRES_PASSWORD: ${POSTGRES_ACADEMIC_PASSWORD:-academic_pass}
+      POSTGRES_DB: ${POSTGRES_ACADEMIC_DB:-academic_db}
+      POSTGRES_INITDB_ARGS: "--encoding=UTF-8 --locale=C"
+      TZ: UTC
+    ports:
+      - "${POSTGRES_ACADEMIC_HOST_PORT:-5433}:5432"
+    volumes:
+      - academic_pg_data:/var/lib/postgresql/data
+      - ./infra/postgres/init_academic.sql:/docker-entrypoint-initdb.d/01-init-academic.sql:ro
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+    networks:
+      - btl_net
+
+  finance-db:
+    image: postgres:16-alpine
+    container_name: finance-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_FINANCE_USER:-finance_user}
+      POSTGRES_PASSWORD: ${POSTGRES_FINANCE_PASSWORD:-finance_pass}
+      POSTGRES_DB: ${POSTGRES_FINANCE_DB:-finance_db}
+      POSTGRES_INITDB_ARGS: "--encoding=UTF-8 --locale=C"
+      TZ: UTC
+    ports:
+      - "${POSTGRES_FINANCE_HOST_PORT:-5434}:5432"
+    volumes:
+      - finance_pg_data:/var/lib/postgresql/data
+      - ./infra/postgres/init_finance.sql:/docker-entrypoint-initdb.d/01-init-finance.sql:ro
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+    networks:
+      - btl_net
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: rabbitmq
+    hostname: rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_NODENAME: rabbit@rabbitmq
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-guest}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-guest}
+      TZ: UTC
+    ports:
+      - "${RABBITMQ_PORT:-5672}:5672"
+      - "${RABBITMQ_MANAGEMENT_PORT:-15672}:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+      - ./infra/rabbitmq/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
+      - ./infra/rabbitmq/definitions.json:/etc/rabbitmq/definitions.json:ro
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks:
+      - btl_net
+
+  academic-service:
+    build:
+      context: .
+      dockerfile: academic-service/Dockerfile
+    container_name: academic-service
+    restart: unless-stopped
+    environment:
+      POSTGRES_ACADEMIC_USER: ${POSTGRES_ACADEMIC_USER:-academic_user}
+      POSTGRES_ACADEMIC_PASSWORD: ${POSTGRES_ACADEMIC_PASSWORD:-academic_pass}
+      POSTGRES_ACADEMIC_DB: ${POSTGRES_ACADEMIC_DB:-academic_db}
+      POSTGRES_ACADEMIC_HOST: academic-db
+      POSTGRES_ACADEMIC_PORT: "5432"
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-guest}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-guest}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: "5672"
+      RABBITMQ_MANAGEMENT_PORT: "15672"
+      RABBITMQ_EXCHANGE: tuition.exchange
+      RABBITMQ_ROUTING_KEY: tuition.created
+      RABBITMQ_QUEUE: tuition.queue
+      RABBITMQ_DLX: tuition.dlx
+      RABBITMQ_DLQ: tuition.dlq
+      RABBITMQ_DLQ_ROUTING_KEY: tuition.dead
+      FINANCE_API_URL: http://finance-api:8002
+      TZ: UTC
+    ports:
+      - "${ACADEMIC_SERVICE_PORT:-8001}:8001"
+    depends_on:
+      academic-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=2)",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+    networks:
+      - btl_net
+
+  finance-api:
+    build:
+      context: .
+      dockerfile: finance-service/Dockerfile
+    container_name: finance-api
+    command: ["uvicorn", "app.api:app", "--host", "0.0.0.0", "--port", "8002"]
+    restart: unless-stopped
+    environment:
+      POSTGRES_FINANCE_USER: ${POSTGRES_FINANCE_USER:-finance_user}
+      POSTGRES_FINANCE_PASSWORD: ${POSTGRES_FINANCE_PASSWORD:-finance_pass}
+      POSTGRES_FINANCE_DB: ${POSTGRES_FINANCE_DB:-finance_db}
+      POSTGRES_FINANCE_HOST: finance-db
+      POSTGRES_FINANCE_PORT: "5432"
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-guest}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-guest}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: "5672"
+      TZ: UTC
+    ports:
+      - "${FINANCE_API_PORT:-8002}:8002"
+    depends_on:
+      finance-db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8002/health', timeout=2)",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+    networks:
+      - btl_net
+
+  finance-consumer:
+    build:
+      context: .
+      dockerfile: finance-service/Dockerfile
+    container_name: finance-consumer
+    command: ["python", "-m", "app.consumer"]
+    restart: always
+    environment:
+      POSTGRES_FINANCE_USER: ${POSTGRES_FINANCE_USER:-finance_user}
+      POSTGRES_FINANCE_PASSWORD: ${POSTGRES_FINANCE_PASSWORD:-finance_pass}
+      POSTGRES_FINANCE_DB: ${POSTGRES_FINANCE_DB:-finance_db}
+      POSTGRES_FINANCE_HOST: finance-db
+      POSTGRES_FINANCE_PORT: "5432"
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-guest}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-guest}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: "5672"
+      TZ: UTC
+    depends_on:
+      finance-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - btl_net
+
+networks:
+  btl_net:
+    name: btl_net
+    driver: bridge
+
+volumes:
+  academic_pg_data:
+  finance_pg_data:
+  rabbitmq_data:
