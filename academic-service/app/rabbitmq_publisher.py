@@ -60,6 +60,16 @@ class RabbitMQPublisher:
         self._channel: AbstractRobustChannel | None = None
         self._exchange: AbstractRobustExchange | None = None
 
+    @property
+    def is_connected(self) -> bool:
+        return (
+            self._connection is not None
+            and not self._connection.is_closed
+            and self._channel is not None
+            and not self._channel.is_closed
+            and self._exchange is not None
+        )
+
     async def ensure_ready(self) -> AbstractRobustExchange:
         if (
             self._connection is not None
