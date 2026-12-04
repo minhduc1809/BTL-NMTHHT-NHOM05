@@ -65,12 +65,12 @@ services:
     restart: unless-stopped
     environment:
       RABBITMQ_NODENAME: rabbit@rabbitmq
-      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-guest}
-      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-guest}
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-tuition_app}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-topic06-demo-only-2026-change-me}
       TZ: UTC
     ports:
-      - "${RABBITMQ_PORT:-5672}:5672"
-      - "${RABBITMQ_MANAGEMENT_PORT:-15672}:15672"
+      - "127.0.0.1:${RABBITMQ_PORT:-5672}:5672"
+      - "127.0.0.1:${RABBITMQ_MANAGEMENT_PORT:-15672}:15672"
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq
       - ./infra/rabbitmq/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
@@ -95,8 +95,8 @@ services:
       POSTGRES_ACADEMIC_DB: ${POSTGRES_ACADEMIC_DB:-academic_db}
       POSTGRES_ACADEMIC_HOST: academic-db
       POSTGRES_ACADEMIC_PORT: "5432"
-      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-guest}
-      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-guest}
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-tuition_app}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-topic06-demo-only-2026-change-me}
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_PORT: "5672"
       RABBITMQ_MANAGEMENT_PORT: "15672"
@@ -143,8 +143,8 @@ services:
       POSTGRES_FINANCE_DB: ${POSTGRES_FINANCE_DB:-finance_db}
       POSTGRES_FINANCE_HOST: finance-db
       POSTGRES_FINANCE_PORT: "5432"
-      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-guest}
-      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-guest}
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-tuition_app}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-topic06-demo-only-2026-change-me}
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_PORT: "5672"
       TZ: UTC
@@ -181,8 +181,8 @@ services:
       POSTGRES_FINANCE_DB: ${POSTGRES_FINANCE_DB:-finance_db}
       POSTGRES_FINANCE_HOST: finance-db
       POSTGRES_FINANCE_PORT: "5432"
-      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-guest}
-      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-guest}
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-tuition_app}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-topic06-demo-only-2026-change-me}
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_PORT: "5672"
       TZ: UTC

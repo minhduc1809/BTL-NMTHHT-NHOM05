@@ -29,8 +29,8 @@ def load_settings() -> Settings:
         f"/{os.getenv('POSTGRES_ACADEMIC_DB', 'academic_db')}"
     )
     amqp_url = os.getenv("RABBITMQ_URL") or (
-        f"amqp://{os.getenv('RABBITMQ_DEFAULT_USER', 'guest')}"
-        f":{os.getenv('RABBITMQ_DEFAULT_PASS', 'guest')}"
+        f"amqp://{os.getenv('RABBITMQ_DEFAULT_USER', 'tuition_app')}"
+        f":{os.getenv('RABBITMQ_DEFAULT_PASS', 'topic06-demo-only-2026-change-me')}"
         f"@{os.getenv('RABBITMQ_HOST', 'rabbitmq')}"
         f":{os.getenv('RABBITMQ_PORT', '5672')}/"
     )

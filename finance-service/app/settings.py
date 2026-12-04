@@ -16,8 +16,8 @@ DATABASE_URL = (
 )
 
 RABBITMQ_URL = (
-    f"amqp://{_env('RABBITMQ_DEFAULT_USER', 'guest')}"
-    f":{_env('RABBITMQ_DEFAULT_PASS', 'guest')}"
+    f"amqp://{_env('RABBITMQ_DEFAULT_USER', 'tuition_app')}"
+    f":{_env('RABBITMQ_DEFAULT_PASS', 'topic06-demo-only-2026-change-me')}"
     f"@{_env('RABBITMQ_HOST', 'rabbitmq')}"
     f":{_env('RABBITMQ_PORT', '5672')}/"
 )

@@ -1,5 +1,25 @@
 {
   "rabbit_version": "3.13.7",
+  "users": [
+    {
+      "name": "tuition_app",
+      "password_hash": "AAAAAUCoEjwnKNH24j8doJH5lApLugvvD413SqwuAX4iM6+2",
+      "hashing_algorithm": "rabbit_password_hashing_sha256",
+      "tags": ["monitoring"]
+    }
+  ],
+  "vhosts": [
+    {"name": "/"}
+  ],
+  "permissions": [
+    {
+      "user": "tuition_app",
+      "vhost": "/",
+      "configure": "^tuition\\..*",
+      "write": "^tuition\\.exchange$",
+      "read": "^tuition\\.queue$"
+    }
+  ],
   "exchanges": [
     {
       "name": "tuition.exchange",
