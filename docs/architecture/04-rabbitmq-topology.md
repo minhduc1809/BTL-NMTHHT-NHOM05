@@ -73,7 +73,7 @@ flowchart LR
     C -- lỗi dữ liệu / quá 3 lần retry -->|nack(requeue=false)| DLX{{tuition.dlx<br/>type: direct, durable}}
     DLX -->|binding: tuition.dead| DLQ[tuition.dlq<br/>durable]
 
-    C -- lỗi tạm thời, retry_count < 3 -->|publish x-retry-count+1| EX2{{tuition.exchange<br/>routing_key: tuition.retry}}
+    C -- lỗi tạm thời, x-death count < 3 -->|publish persistent + confirm| EX2{{tuition.exchange<br/>routing_key: tuition.retry}}
     EX2 -->|binding: tuition.retry| RQ[tuition.retry<br/>durable<br/>TTL=3000ms<br/>DLX=tuition.exchange]
     RQ -->|sau TTL, dead-letter| EX3{{tuition.exchange<br/>routing_key: tuition.created}}
     EX3 --> Q
@@ -115,15 +115,16 @@ Khi nhận một thông điệp từ `tuition.queue`, Consumer thực thi tuần
    - `amount <= 0`, thiếu `student_id`, hoặc lỗi parse JSON → **Poison Message**.
    - Hành động: `nack(requeue=False)` → thông điệp dead-letter theo `x-dead-letter-exchange=tuition.dlx` → `tuition.dlq`, ghi log `VALIDATION_REJECTED`.
 2. **Lỗi tạm thời (Transient Error — giả lập DB bận qua `simulate_transient_db_error=true`):**
-   - Đọc `x-retry-count` từ header (mặc định `0`).
-   - Nếu `x-retry-count < 3`: **tái publish** bản sao lên `tuition.exchange` với routing key `tuition.retry`, header `x-retry-count = count + 1`, rồi `ack()` thông điệp gốc → thông điệp đi vào `tuition.retry`, sau 3 giây (`TTL`) dead-letter quay lại `tuition.queue` để xử lý lại.
-   - Nếu `x-retry-count >= 3`: `nack(requeue=False)` → `tuition.dlq`, ghi log `TRANSIENT_ERROR_RETRY` (lần cuối).
+   - Đọc số lần thử lại từ header `x-death`: tổng `count` của các mục có `reason = "expired"` và `queue = "tuition.retry"` (mặc định `0`).
+   - Nếu số lần đã hết hạn ở `tuition.retry` `< 3`: **tái publish** bản sao `delivery_mode=2` lên `tuition.exchange` với routing key `tuition.retry`, **chờ Publisher Confirm** rồi mới `ack()` thông điệp gốc → thông điệp đi vào `tuition.retry`, sau 3 giây (`TTL`) dead-letter quay lại `tuition.queue`; RabbitMQ tự tăng `x-death.count` cho lần hết hạn kế tiếp.
+   - Nếu `x-death` expiration count `>= 3`: `nack(requeue=False)` → `tuition.dlq`, ghi log `TRANSIENT_RETRY` (lần cuối).
 3. **Xử lý thành công:** ghi `tuition_invoices` + `finance_processing_logs`, `COMMIT`, rồi `message.ack()`.
+4. **Lỗi bất ngờ khác:** cũng đi theo vòng Retry Queue có giới hạn (`x-death < 3`) rồi mới `nack(requeue=False)` sang DLQ — không còn nhánh `nack(requeue=True)` không giới hạn.
 
 ### 4.2. Cơ chế đếm số lần thử lại (Retry Counting)
 
-- **Bộ đếm chính:** header tùy chỉnh `x-retry-count` (kiểu `integer`), do `finance-consumer` tăng dần mỗi lần tái publish vào `tuition.retry`.
-- **Bộ đếm phụ trợ (tự động của RabbitMQ):** khi `tuition.retry` hết `TTL` và dead-letter quay lại `tuition.exchange`, RabbitMQ tự thêm mục `x-death` (với `reason: "expired"`) vào header thông điệp. Mảng `x-death` này được dùng làm bằng chứng minh họa trên RabbitMQ UI và log khi kiểm chứng Kịch bản 7 (`G4-10`).
+- **Bộ đếm duy nhất:** header `x-death` do RabbitMQ quản lý. Mỗi lần `tuition.retry` hết `TTL` và dead-letter quay lại `tuition.exchange`, RabbitMQ thêm/cập nhật mục `x-death` (`reason: "expired"`, `queue: "tuition.retry"`) và tăng `count`. Consumer cộng các `count` này để quyết định Retry hay DLQ, nên bộ đếm không phụ thuộc header tự đặt và không thể tăng vô hạn.
+- Consumer sao chép nguyên header (bao gồm `x-death`) khi tái publish để chuỗi đếm được bảo toàn qua các vòng; đây là bằng chứng hiển thị trên RabbitMQ UI khi kiểm chứng Kịch bản 7 (`G4-10`).
 
 ### 4.3. Sơ đồ tuần tự luồng lỗi
 
@@ -134,11 +135,11 @@ Khi nhận một thông điệp từ `tuition.queue`, Consumer thực thi tuần
                                       |                 |                     |
                               amount<=0 / JSON hỏng   DB bận (transient)    thành công
                                       |                 |                     |
-                        nack(requeue=false)     publish tuition.retry      insert invoice
-                                      |            x-retry-count+1           COMMIT + ack()
+                        nack(requeue=false)     publish persistent + confirm      insert invoice
+                                      |              routing tuition.retry          COMMIT + ack()
                                       v                 v
                                 [tuition.dlx]      [tuition.retry] --TTL 3s--> [tuition.exchange]
-                                      |                                      (routing tuition.created)
+                                      |           (x-death.count = 1..3)        (routing tuition.created)
                                       v                                              v
                                 [tuition.dlq]                                [tuition.queue] (xử lý lại)
 ```
