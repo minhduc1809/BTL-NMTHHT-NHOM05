@@ -105,11 +105,26 @@ class JsonLogFormatter(logging.Formatter):
 
 
 def get_logger(service_name: str, level: int = logging.INFO) -> logging.Logger:
-    """Return a configured stdout JSON logger for the given microservice."""
+    """Return a configured stdout JSON logger and align root/uvicorn/aio_pika loggers."""
+    formatter = JsonLogFormatter(service_name=service_name)
+    root = logging.getLogger()
+    if not getattr(root, "_json_configured", False):
+        root_handler = logging.StreamHandler(sys.stdout)
+        root_handler.setFormatter(formatter)
+        keep = [h for h in root.handlers if type(h).__name__ == "LogCaptureHandler"]
+        root.handlers = [*keep, root_handler]
+        root.setLevel(level)
+        for lib_name in ("uvicorn", "uvicorn.error", "uvicorn.access"):
+            lib_logger = logging.getLogger(lib_name)
+            lib_logger.handlers = []
+            lib_logger.propagate = True
+            lib_logger.setLevel(level)
+        setattr(root, "_json_configured", True)
+
     logger = logging.getLogger(service_name)
     if not getattr(logger, "_json_configured", False):
         handler = logging.StreamHandler(sys.stdout)
-        handler.setFormatter(JsonLogFormatter(service_name=service_name))
+        handler.setFormatter(formatter)
         logger.handlers = [handler]
         logger.setLevel(level)
         logger.propagate = False

@@ -9,7 +9,7 @@ from datetime import datetime
 import aio_pika
 from aio_pika import DeliveryMode, ExchangeType
 from aio_pika.abc import AbstractRobustChannel, AbstractRobustConnection, AbstractRobustExchange
-from aio_pika.exceptions import AMQPException, ChannelPreconditionFailed, DeliveryError
+from aio_pika.exceptions import AMQPException, ChannelClosed, ChannelPreconditionFailed, DeliveryError
 
 from shared.logger import calc_duration_ms, get_logger, utc_now
 from shared.schemas import AcademicRequestStatus, TuitionMessagePayload
@@ -116,7 +116,19 @@ class RabbitMQPublisher:
                             },
                         )
                         await main_queue.bind(self._exchange, routing_key=self.routing_key)
-                    except ChannelPreconditionFailed:
+
+                        retry_queue = await self._channel.declare_queue(
+                            "tuition.retry",
+                            durable=True,
+                            arguments={
+                                "x-message-ttl": 3000,
+                                "x-dead-letter-exchange": self.exchange_name,
+                                "x-dead-letter-routing-key": self.routing_key,
+                            },
+                        )
+                        await retry_queue.bind(self._exchange, routing_key="tuition.retry")
+                    except (ChannelPreconditionFailed, ChannelClosed):
+                        # Topology already provisioned via definitions.json (or locked by queue args / least-privilege user); mandatory=True enforces routing.
                         if self._channel is not None and not self._channel.is_closed:
                             try:
                                 await self._channel.close()
@@ -129,10 +141,6 @@ class RabbitMQPublisher:
                         self._exchange = await self._channel.declare_exchange(
                             self.exchange_name, ExchangeType.DIRECT, durable=True
                         )
-                        main_queue = await self._channel.declare_queue(
-                            self.queue_name, passive=True
-                        )
-                        await main_queue.bind(self._exchange, routing_key=self.routing_key)
             except Exception:
                 await self._reset_handles()
                 raise

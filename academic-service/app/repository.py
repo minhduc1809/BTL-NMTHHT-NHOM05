@@ -202,7 +202,7 @@ async def reset_academic_state(pool: Pool) -> ResetSummaryResponse:
     async with pool.acquire() as conn:
         async with conn.transaction():
             count = await conn.fetchval("SELECT COUNT(*) FROM tuition_requests")
-            await conn.execute("TRUNCATE TABLE tuition_requests")
+            await conn.execute("TRUNCATE TABLE tuition_requests RESTART IDENTITY")
             await conn.execute(
                 """
                 UPDATE academic_runtime_config
