@@ -6,16 +6,22 @@ from shared.logger import get_logger
 
 from .settings import DATABASE_URL
 
-logger = get_logger("finance-api")
-
 _pool: asyncpg.Pool | None = None
 
 
-async def create_pool() -> asyncpg.Pool:
-    """Create the shared asyncpg pool (called from FastAPI lifespan)."""
+async def create_pool(service_name: str = "finance-api") -> asyncpg.Pool:
+    """Create the shared asyncpg pool (called from FastAPI lifespan or consumer)."""
     global _pool
-    _pool = await asyncpg.create_pool(dsn=DATABASE_URL, min_size=1, max_size=10)
-    logger.info("Connected to finance_db", extra={"event": "DB_POOL_CREATED"})
+    _pool = await asyncpg.create_pool(
+        dsn=DATABASE_URL,
+        min_size=1,
+        max_size=10,
+        server_settings={"timezone": "UTC"},
+    )
+    get_logger(service_name).info(
+        "Connected to finance_db",
+        extra={"event": "DB_POOL_CREATED", "service_name": service_name},
+    )
     return _pool
 
 

@@ -4,6 +4,7 @@ import asyncio
 
 from asyncpg import Pool
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import JSONResponse
 
 from shared.logger import get_logger, utc_now
 from shared.schemas import FinanceProcessAction, FinanceSyncResponse, TuitionMessagePayload
@@ -44,7 +45,7 @@ async def create_tuition(
     if config.simulate_transient_db_error:
         logger.warning(
             "simulated transient database error",
-            extra={"event": "TRANSIENT_ERROR_RETRY", "request_id": str(payload.request_id)},
+            extra={"event": "TRANSIENT_RETRY", "request_id": str(payload.request_id)},
         )
         raise HTTPException(status_code=503, detail="Simulated transient database error")
 
@@ -65,10 +66,31 @@ async def create_tuition(
                 channel="SYNC",
             )
 
+    if result.duplicate_skipped:
+        logger.info(
+            "duplicate tuition request skipped by idempotency",
+            extra={
+                "event": "DUPLICATE_SKIPPED",
+                "request_id": str(payload.request_id),
+                "mode": "SYNC",
+            },
+        )
+        duplicate = FinanceSyncResponse(
+            request_id=payload.request_id,
+            invoice_id=None,
+            status="DUPLICATE_SKIPPED",
+            action_result=FinanceProcessAction.DUPLICATE_SKIPPED,
+            received_at=received_at,
+            processed_at=processed_at,
+            processing_time_ms=result.processing_time_ms,
+            e2e_latency_ms=result.e2e_latency_ms,
+        )
+        return JSONResponse(status_code=200, content=duplicate.model_dump(mode="json"))
+
     logger.info(
         "tuition processed synchronously",
         extra={
-            "event": "TUITION_PROCESSED",
+            "event": "PROCESSED",
             "request_id": str(payload.request_id),
             "invoice_id": result.invoice_id,
             "mode": "SYNC",

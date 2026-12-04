@@ -213,6 +213,23 @@ class FinanceLogsOverviewResponse(BaseModel):
     invoice_count: int = 0
 
 
+class FinanceInvoiceEntry(BaseModel):
+    """Single row from finance_db.tuition_invoices exposed by GET /api/invoices."""
+
+    invoice_id: int
+    request_id: UUID
+    student_id: str
+    student_name: str
+    semester: str
+    credits: int
+    amount: Decimal
+    source_mode: IntegrationMode
+    status: str
+    sent_at: UtcDatetime
+    received_at: UtcDatetime
+    processed_at: UtcDatetime
+
+
 class ResetSummaryResponse(BaseModel):
     """Canonical response returned by POST /academic/internal/reset and POST /api/reset."""
 
