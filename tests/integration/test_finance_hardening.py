@@ -260,3 +260,112 @@ def test_poison_message_goes_to_dlq_with_audit(monkeypatch):
 
     assert action == "dlq"
     assert recorded[0]["action_result"] == "VALIDATION_REJECTED"
+
+
+class _Tx:
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *exc):
+        return False
+
+
+class _Conn:
+    def transaction(self):
+        return _Tx()
+
+
+class _PoolCtx:
+    async def __aenter__(self):
+        return _Conn()
+
+    async def __aexit__(self, *exc):
+        return False
+
+
+class _Pool:
+    def acquire(self):
+        return _PoolCtx()
+
+
+def test_retry_publish_success_returns_none(monkeypatch):
+    async def fake_publish(channel, message):
+        return None
+
+    monkeypatch.setattr(consumer, "_publish_to_retry", fake_publish)
+    assert (
+        asyncio.run(consumer._try_publish_retry(FakeChannel(), FakeMessage(_body())))
+        is None
+    )
+
+
+def test_retry_publish_failure_is_not_treated_as_success(monkeypatch):
+    async def boom(channel, message):
+        raise RuntimeError("broker unavailable")
+
+    monkeypatch.setattr(consumer, "_publish_to_retry", boom)
+    error = asyncio.run(
+        consumer._try_publish_retry(FakeChannel(), FakeMessage(_body()))
+    )
+    assert isinstance(error, RuntimeError)
+
+
+def test_transient_publish_failure_routes_original_to_dlq(monkeypatch):
+    recorded = []
+
+    async def fake_publish(channel, message):
+        raise RuntimeError("unroutable")
+
+    async def fake_config(_pool):
+        return FinanceRuntimeConfig(simulate_transient_db_error=True)
+
+    async def fake_record(_payload, **kwargs):
+        recorded.append(kwargs)
+
+    monkeypatch.setattr(consumer, "get_pool", lambda: object())
+    monkeypatch.setattr(consumer, "_publish_to_retry", fake_publish)
+    monkeypatch.setattr(consumer, "get_runtime_config", fake_config)
+    monkeypatch.setattr(consumer, "_record_error", fake_record)
+
+    action = asyncio.run(consumer.handle_message(FakeMessage(_body()), FakeChannel()))
+
+    assert action == "dlq"
+    assert recorded[0]["action_result"] == "TRANSIENT_RETRY"
+    assert "retry publish failed" in recorded[0]["error_detail"]
+
+
+def test_malformed_message_uses_amqp_uuid_for_audit(monkeypatch):
+    recorded = []
+
+    async def fake_record(conn, **kwargs):
+        recorded.append(kwargs)
+
+    monkeypatch.setattr(consumer, "get_pool", lambda: _Pool())
+    monkeypatch.setattr(consumer, "record_error_outcome", fake_record)
+
+    request_id = uuid4()
+    message = FakeMessage(b"{not valid json")
+    message.correlation_id = str(request_id)
+
+    action = asyncio.run(consumer.handle_message(message, FakeChannel()))
+
+    assert action == "dlq"
+    assert recorded[0]["request_id"] == request_id
+    assert recorded[0]["action_result"] == "VALIDATION_REJECTED"
+
+
+def test_malformed_message_without_uuid_skips_db_audit(monkeypatch):
+    recorded = []
+
+    async def fake_record(conn, **kwargs):
+        recorded.append(kwargs)
+
+    monkeypatch.setattr(consumer, "get_pool", lambda: _Pool())
+    monkeypatch.setattr(consumer, "record_error_outcome", fake_record)
+
+    action = asyncio.run(
+        consumer.handle_message(FakeMessage(b"{not valid json"), FakeChannel())
+    )
+
+    assert action == "dlq"
+    assert recorded == []
