@@ -3,6 +3,7 @@
 import asyncio
 import json
 import os
+from uuid import UUID
 
 import aio_pika
 from aio_pika import IncomingMessage
@@ -63,6 +64,67 @@ async def _publish_to_retry(
         routing_key=RETRY_ROUTING_KEY,
         mandatory=True,
     )
+
+
+async def _try_publish_retry(
+    channel: aio_pika.Channel, message: IncomingMessage
+) -> Exception | None:
+    """Publish the retry copy; return the failure instead of raising it.
+
+    With on_return_raises enabled, an unroutable mandatory publish raises, so the
+    original message must not be ACKed in that case.
+    """
+    try:
+        await _publish_to_retry(channel, message)
+        return None
+    except Exception as exc:
+        logger.warning(
+            "retry publish failed",
+            extra={"event": "TRANSIENT_RETRY", "error": str(exc)},
+        )
+        return exc
+
+
+def _message_uuid(message: IncomingMessage) -> UUID | None:
+    """Return a valid request UUID from AMQP correlation/message properties."""
+    for value in (message.correlation_id, message.message_id):
+        if not value:
+            continue
+        try:
+            return UUID(str(value))
+        except (ValueError, TypeError, AttributeError):
+            continue
+    return None
+
+
+async def _audit_malformed(message: IncomingMessage, exc: Exception) -> None:
+    """Best-effort audit for a malformed payload when AMQP carries a valid UUID."""
+    request_id = _message_uuid(message)
+    if request_id is None:
+        return
+    try:
+        pool = get_pool()
+    except RuntimeError:
+        return
+    try:
+        async with pool.acquire() as conn:
+            async with conn.transaction():
+                await record_error_outcome(
+                    conn,
+                    request_id=request_id,
+                    action_result="VALIDATION_REJECTED",
+                    error_detail=f"malformed message body: {exc}",
+                    channel="ASYNC",
+                    redelivered=message.redelivered,
+                    retry_attempt=_retry_count(message),
+                    idempotency_enabled=True,
+                    received_at=utc_now(),
+                )
+    except Exception:
+        logger.exception(
+            "failed to persist malformed message audit row; stdout log retained",
+            extra={"event": "VALIDATION_REJECTED"},
+        )
 
 
 async def _record_error(
@@ -134,7 +196,18 @@ async def _unexpected_failure(
     """Bounded retry for unexpected failures instead of an unbounded requeue."""
     retries = _retry_count(message)
     if retries < MAX_RETRIES:
-        await _publish_to_retry(channel, message)
+        publish_error = await _try_publish_retry(channel, message)
+        if publish_error is not None:
+            await _audit_unexpected(
+                message,
+                error_detail=f"retry publish failed: {publish_error}",
+                retry_attempt=retries,
+            )
+            logger.error(
+                "retry publish failed, routing original to DLQ",
+                extra={"event": "TRANSIENT_RETRY", "retry_count": retries},
+            )
+            return "dlq"
         await _audit_unexpected(
             message,
             error_detail=f"unexpected failure: {exc}",
@@ -167,6 +240,7 @@ async def handle_message(message: IncomingMessage, channel: aio_pika.Channel) ->
             "malformed message body",
             extra={"event": "VALIDATION_REJECTED", "error": str(exc)},
         )
+        await _audit_malformed(message, exc)
         return "dlq"
 
     request_id = str(payload.request_id)
@@ -212,7 +286,21 @@ async def handle_message(message: IncomingMessage, channel: aio_pika.Channel) ->
         # Transient DB error -> Retry Queue (max 3) then DLQ, CHK-11
         if config.simulate_transient_db_error:
             if retries < MAX_RETRIES:
-                await _publish_to_retry(channel, message)
+                publish_error = await _try_publish_retry(channel, message)
+                if publish_error is not None:
+                    await _record_error(
+                        payload,
+                        action_result="TRANSIENT_RETRY",
+                        error_detail=f"retry publish failed: {publish_error}",
+                        received_at=received_at,
+                        redelivered=message.redelivered,
+                        retry_attempt=retries,
+                    )
+                    logger.error(
+                        "retry publish failed, routing original to DLQ",
+                        extra={"event": "TRANSIENT_RETRY", "retry_count": retries},
+                    )
+                    return "dlq"
                 await _record_error(
                     payload,
                     action_result="TRANSIENT_RETRY",
@@ -302,7 +390,7 @@ async def consume() -> None:
         connection = await aio_pika.connect_robust(RABBITMQ_URL)
 
         async with connection:
-            channel = await connection.channel(publisher_confirms=True)
+            channel = await connection.channel(publisher_confirms=True, on_return_raises=True)
             await channel.set_qos(prefetch_count=1)
             queue = await channel.declare_queue(QUEUE_NAME, passive=True)
             logger.info("consuming from tuition.queue", extra={"event": "CONSUMER_READY"})
