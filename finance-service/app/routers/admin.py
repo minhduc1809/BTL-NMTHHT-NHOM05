@@ -150,7 +150,8 @@ async def reset_finance_state(pool: Pool = Depends(get_pool)) -> ResetSummaryRes
                     """
                 )
                 await conn.execute(
-                    "TRUNCATE TABLE tuition_invoices, processed_requests, finance_processing_logs"
+                    "TRUNCATE TABLE tuition_invoices, processed_requests, "
+                    "finance_processing_logs RESTART IDENTITY"
                 )
                 await conn.execute(
                     """
