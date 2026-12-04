@@ -1,0 +1,558 @@
+openapi: 3.1.0
+info:
+  title: Finance Service API
+  version: 1.0.0
+paths:
+  /health:
+    get:
+      tags:
+      - health
+      summary: Health
+      operationId: health_health_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+  /api/config:
+    get:
+      tags:
+      - config
+      summary: Get Config
+      operationId: get_config_api_config_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FinanceRuntimeConfig'
+    patch:
+      tags:
+      - config
+      summary: Patch Config
+      operationId: patch_config_api_config_patch
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FinanceRuntimeConfigPatch'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FinanceRuntimeConfig'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/tuition:
+    post:
+      tags:
+      - tuition
+      summary: Create Tuition
+      description: Bind the correlation context for the request and always reset it.
+      operationId: create_tuition_api_tuition_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TuitionMessagePayload'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FinanceSyncResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/logs:
+    get:
+      tags:
+      - monitor
+      summary: List Logs
+      operationId: list_logs_api_logs_get
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 1000
+          minimum: 1
+          default: 100
+          title: Limit
+      - name: request_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Request Id
+      - name: action_result
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - $ref: '#/components/schemas/FinanceProcessAction'
+          - type: 'null'
+          title: Action Result
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FinanceLogsOverviewResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/invoices:
+    get:
+      tags:
+      - monitor
+      summary: List Invoices
+      operationId: list_invoices_api_invoices_get
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 1000
+          minimum: 1
+          default: 100
+          title: Limit
+      - name: request_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Request Id
+      - name: student_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 32
+          - type: 'null'
+          title: Student Id
+      - name: source_mode
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - $ref: '#/components/schemas/IntegrationMode'
+          - type: 'null'
+          title: Source Mode
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FinanceInvoiceEntry'
+                title: Response List Invoices Api Invoices Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/reset:
+    post:
+      tags:
+      - monitor
+      summary: Reset Finance State
+      description: Clear Finance DB tables/config only; RabbitMQ purge stays on Academic
+        /monitor/reset.
+      operationId: reset_finance_state_api_reset_post
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResetSummaryResponse'
+components:
+  schemas:
+    FinanceInvoiceEntry:
+      properties:
+        invoice_id:
+          type: integer
+          title: Invoice Id
+        request_id:
+          type: string
+          format: uuid
+          title: Request Id
+        student_id:
+          type: string
+          title: Student Id
+        student_name:
+          type: string
+          title: Student Name
+        semester:
+          type: string
+          title: Semester
+        credits:
+          type: integer
+          title: Credits
+        amount:
+          type: string
+          title: Amount
+        source_mode:
+          $ref: '#/components/schemas/IntegrationMode'
+        status:
+          type: string
+          title: Status
+        sent_at:
+          type: string
+          title: Sent At
+        received_at:
+          type: string
+          title: Received At
+        processed_at:
+          type: string
+          title: Processed At
+      type: object
+      required:
+      - invoice_id
+      - request_id
+      - student_id
+      - student_name
+      - semester
+      - credits
+      - amount
+      - source_mode
+      - status
+      - sent_at
+      - received_at
+      - processed_at
+      title: FinanceInvoiceEntry
+      description: Single row from finance_db.tuition_invoices exposed by GET /api/invoices.
+    FinanceLogEntry:
+      properties:
+        log_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Log Id
+        request_id:
+          type: string
+          format: uuid
+          title: Request Id
+        channel:
+          $ref: '#/components/schemas/IntegrationMode'
+        redelivered:
+          type: boolean
+          title: Redelivered
+          default: false
+        retry_attempt:
+          type: integer
+          title: Retry Attempt
+          default: 0
+        idempotency_enabled:
+          type: boolean
+          title: Idempotency Enabled
+          default: true
+        action_result:
+          $ref: '#/components/schemas/FinanceProcessAction'
+        error_detail:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Error Detail
+        sent_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Sent At
+        received_at:
+          type: string
+          title: Received At
+        processed_at:
+          type: string
+          title: Processed At
+        queue_wait_time_ms:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Queue Wait Time Ms
+        processing_time_ms:
+          type: number
+          title: Processing Time Ms
+        e2e_latency_ms:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: E2E Latency Ms
+      type: object
+      required:
+      - request_id
+      - channel
+      - action_result
+      - received_at
+      - processed_at
+      - processing_time_ms
+      title: FinanceLogEntry
+      description: Single row from finance_db.finance_processing_logs exposed by GET
+        /api/logs.
+    FinanceLogsOverviewResponse:
+      properties:
+        logs:
+          items:
+            $ref: '#/components/schemas/FinanceLogEntry'
+          type: array
+          title: Logs
+        invoice_count:
+          type: integer
+          title: Invoice Count
+          default: 0
+      type: object
+      title: FinanceLogsOverviewResponse
+      description: Canonical payload returned by Finance GET /api/logs for /monitor/overview.
+    FinanceProcessAction:
+      type: string
+      enum:
+      - PROCESSED
+      - DUPLICATE_SKIPPED
+      - VALIDATION_REJECTED
+      - TRANSIENT_RETRY
+      - CRASH_BEFORE_ACK
+      title: FinanceProcessAction
+    FinanceRuntimeConfig:
+      properties:
+        artificial_delay_ms:
+          type: integer
+          maximum: 15000.0
+          minimum: 0.0
+          title: Artificial Delay Ms
+          default: 300
+        simulate_crash_before_ack:
+          type: boolean
+          title: Simulate Crash Before Ack
+          default: false
+        idempotency_enabled:
+          type: boolean
+          title: Idempotency Enabled
+          default: true
+        simulate_transient_db_error:
+          type: boolean
+          title: Simulate Transient Db Error
+          default: false
+      type: object
+      title: FinanceRuntimeConfig
+      description: Runtime configuration persisted in finance_db.finance_runtime_config.
+    FinanceRuntimeConfigPatch:
+      properties:
+        artificial_delay_ms:
+          anyOf:
+          - type: integer
+            maximum: 15000.0
+            minimum: 0.0
+          - type: 'null'
+          title: Artificial Delay Ms
+        simulate_crash_before_ack:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Simulate Crash Before Ack
+        idempotency_enabled:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Idempotency Enabled
+        simulate_transient_db_error:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Simulate Transient Db Error
+      type: object
+      title: FinanceRuntimeConfigPatch
+    FinanceSyncResponse:
+      properties:
+        request_id:
+          type: string
+          format: uuid
+          title: Request Id
+        invoice_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Invoice Id
+        status:
+          type: string
+          title: Status
+          default: CREATED
+        action_result:
+          $ref: '#/components/schemas/FinanceProcessAction'
+          default: PROCESSED
+        received_at:
+          type: string
+          title: Received At
+        processed_at:
+          type: string
+          title: Processed At
+        processing_time_ms:
+          type: number
+          title: Processing Time Ms
+        e2e_latency_ms:
+          type: number
+          title: E2E Latency Ms
+      type: object
+      required:
+      - request_id
+      - received_at
+      - processed_at
+      - processing_time_ms
+      - e2e_latency_ms
+      title: FinanceSyncResponse
+      description: Synchronous response returned by Finance API (POST /api/tuition).
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
+    HealthResponse:
+      properties:
+        status:
+          type: string
+          title: Status
+          default: healthy
+        service:
+          type: string
+          title: Service
+        timestamp:
+          type: string
+          title: Timestamp
+      type: object
+      required:
+      - service
+      - timestamp
+      title: HealthResponse
+    IntegrationMode:
+      type: string
+      enum:
+      - SYNC
+      - ASYNC
+      title: IntegrationMode
+    ResetSummaryResponse:
+      properties:
+        service:
+          type: string
+          title: Service
+        cleared_rows:
+          type: integer
+          title: Cleared Rows
+          default: 0
+        config_reset:
+          type: boolean
+          title: Config Reset
+          default: true
+      type: object
+      required:
+      - service
+      title: ResetSummaryResponse
+      description: Canonical response returned by POST /academic/internal/reset and
+        POST /api/reset.
+    TuitionMessagePayload:
+      properties:
+        request_id:
+          type: string
+          format: uuid
+          title: Request Id
+        student_id:
+          type: string
+          title: Student Id
+        student_name:
+          type: string
+          title: Student Name
+        semester:
+          type: string
+          title: Semester
+        credits:
+          type: integer
+          title: Credits
+        amount:
+          anyOf:
+          - type: number
+          - type: string
+          title: Amount
+        sent_at:
+          type: string
+          format: date-time
+          title: Sent At
+      type: object
+      required:
+      - request_id
+      - student_id
+      - student_name
+      - semester
+      - credits
+      - amount
+      - sent_at
+      title: TuitionMessagePayload
+      description: Canonical payload sent from Academic to Finance over both REST
+        and RabbitMQ.
+      example:
+        amount: '9900000.00'
+        credits: 18
+        request_id: 2c5f9b48-4f41-4a0d-9d4c-3f02b9f01a11
+        semester: 2026-1
+        sent_at: '2026-12-03T08:30:45.125Z'
+        student_id: B22DCCN001
+        student_name: Nguyen Van An
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+        input:
+          title: Input
+        ctx:
+          type: object
+          title: Context
+      type: object
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError
