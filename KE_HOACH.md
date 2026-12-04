@@ -21,11 +21,11 @@
 
 | Người phụ trách | Vai trò chính | Số đầu việc phụ trách | Số việc hỗ trợ / Review | Số việc ưu tiên Cao | Hoàn thành | Tỷ lệ |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| **Linh** | System Architect & Academic Service | 18 | 23 | 12 | 13 | 72,2% |
+| **Linh** | System Architect & Academic Service | 18 | 23 | 12 | 14 | 77,8% |
 | **Phúc** | Middleware RabbitMQ & Finance Service | 18 | 17 | 16 | 10 | 55,6% |
 | **Đức** | Dashboard, QA Testing, Benchmark & Báo cáo | 18 | 12 | 15 | 5 | 27,8% |
 | **Cả nhóm** | Đầu việc chung & Phối hợp nhóm | 4 | 6 | 4 | 0 | 0,0% |
-| **Tổng cộng** | **Toàn bộ dự án** | **58** | **58** | **47** | **28** | **48,3%** |
+| **Tổng cộng** | **Toàn bộ dự án** | **58** | **58** | **47** | **29** | **50,0%** |
 
 ### 1.3. Thống kê Tiến độ theo Giai đoạn Dự án
 
@@ -34,10 +34,10 @@
 | **Giai đoạn 1:** Lý thuyết & Thiết kế | 10 | 1 | 0 | 0 | 9 | 90,0% |
 | **Giai đoạn 2:** Hạ tầng & Môi trường | 7 | 0 | 1 | 0 | 6 | 85,7% |
 | **Giai đoạn 3:** Lập trình tích hợp | 15 | 3 | 0 | 0 | 12 | 80,0% |
-| **Giai đoạn 4:** Dashboard & Thực nghiệm | 13 | 13 | 0 | 0 | 0 | 0,0% |
+| **Giai đoạn 4:** Dashboard & Thực nghiệm | 13 | 12 | 0 | 0 | 1 | 7,7% |
 | **Giai đoạn 5:** Báo cáo học thuật | 7 | 6 | 0 | 0 | 1 | 14,3% |
 | **Giai đoạn 6:** Slide & Bảo vệ | 6 | 6 | 0 | 0 | 0 | 0,0% |
-| **Tổng cộng** | **58** | **29** | **1** | **0** | **28** | **48,3%** |
+| **Tổng cộng** | **58** | **28** | **1** | **0** | **29** | **50,0%** |
 
 ---
 
@@ -110,7 +110,7 @@
 | [ ] | `G4-08` | Thực nghiệm Kịch bản 5: Giả lập lặp thông điệp (Tắt Idempotency) | Bật Crash-before-ACK + Tắt Idempotency → gửi 1 req → `finance-consumer` crash & tự bật lại (`finance-api` vẫn sống) → RabbitMQ gửi lại với `redelivered=true` → chụp bằng chứng 2 hóa đơn trùng trong `tuition_invoices` | Phúc | Đức | Nhờ AI viết câu SQL truy vấn đối chiếu 2 dòng trùng rõ ràng | Ảnh log `redelivered=true` + 2 hóa đơn trùng trong DB | Cao |
 | [ ] | `G4-09` | Thực nghiệm Kịch bản 6: Chặn lặp bằng Idempotency (Bật Idempotency) | Bật Crash-before-ACK + Bật Idempotency → gửi 1 req → lần `redelivered=true` bị chặn bởi bảng `processed_requests` → chỉ có đúng 1 hóa đơn, log ghi `DUPLICATE_SKIPPED` & ACK sạch queue | Phúc | Linh | Dùng AI đối chiếu log chứng minh tính lũy đẳng tuyệt đối | Ảnh log `DUPLICATE_SKIPPED` + DB chỉ có 1 hóa đơn | Cao |
 | [ ] | `G4-10` | Thực nghiệm Kịch bản 7: Kiểm chứng DLX & DLQ với Poison Message | Gửi 2 yêu cầu sai dữ liệu (`amount = -500000`, thiếu `student_id`) xen kẽ 5 yêu cầu hợp lệ → chụp ảnh `tuition.dlq` tăng `Ready = 2` trong khi 5 học phí hợp lệ vẫn xử lý xong không bị tắc nghẽn | Phúc | Đức | Nhờ AI tạo payload mẫu kiểm thử lỗi định dạng & lỗi nghiệp vụ | Ảnh RabbitMQ UI (`tuition.dlq` Ready=2) + log NACK | Cao |
-| [ ] | `G4-11` | Thực nghiệm Kịch bản 8: Khi chính RabbitMQ gián đoạn (Broker Failure) | Tạm tắt container `rabbitmq` → gửi yêu cầu Async → chứng minh Academic phát hiện lỗi qua Publisher Confirms, ghi `PUBLISH_FAILED` & trả HTTP 503 để thảo luận giải pháp Outbox Pattern | Linh | Phúc | Nhờ AI tổng hợp kịch bản phân tích Single Point of Failure | Ảnh log `PUBLISH_FAILED` + tư liệu cho Chương 5 | Trung bình |
+| [x] | `G4-11` | Thực nghiệm Kịch bản 8: Khi chính RabbitMQ gián đoạn (Broker Failure) | Tạm tắt container `rabbitmq` → gửi yêu cầu Async → chứng minh Academic phát hiện lỗi qua Publisher Confirms, ghi `PUBLISH_FAILED` & trả HTTP 503 để thảo luận giải pháp Outbox Pattern | Linh | Phúc | Nhờ AI tổng hợp kịch bản phân tích Single Point of Failure | Ảnh log `PUBLISH_FAILED` + tư liệu cho Chương 5 | Trung bình |
 | [ ] | `G4-12` | Trực quan hóa dữ liệu & vẽ bộ 5 biểu đồ so sánh | Dùng Python `matplotlib` vẽ 5 biểu đồ độ phân giải cao: (1) Response Time vs E2E, (2) Phân rã Queue Wait vs Processing, (3) Tỷ lệ thành công khi Downtime, (4) Spike Load p95/Success Rate, (5) Có/không Idempotency | Đức | Linh | Dùng AI sinh script Python `matplotlib` xuất PNG 300 DPI đẹp mắt | Bộ 5 biểu đồ PNG sắc nét đưa vào báo cáo & slide | Cao |
 | [ ] | `G4-13` | Kiểm toán dữ liệu thực nghiệm & đóng băng bộ bằng chứng | Rà soát toàn bộ file CSV, ảnh Dashboard, RabbitMQ UI, log DB của 8 kịch bản bảo đảm số liệu nhất quán 100% trước khi viết báo cáo | Cả nhóm | Cả nhóm | Dùng AI kiểm tra tính nhất quán số liệu chéo giữa các file CSV | Thư mục `docs/evidence/` hoàn chỉnh | Cao |
 
