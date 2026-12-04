@@ -67,7 +67,6 @@ class RabbitMQPublisher:
             self._connection is not None
             and not self._connection.is_closed
             and self._channel is not None
-            and not self._channel.is_closed
             and self._exchange is not None
         )
 
@@ -86,11 +85,17 @@ class RabbitMQPublisher:
             await self._reset_handles()
 
             try:
+                def _track_conn(*args, **kwargs):
+                    conn = aio_pika.RobustConnection(*args, **kwargs)
+                    self._connection = conn
+                    return conn
+
                 async with asyncio.timeout(self.publish_timeout_sec):
                     self._connection = await aio_pika.connect_robust(
                         self.amqp_url,
                         timeout=self.publish_timeout_sec,
-                        reconnect_interval=1.0,
+                        reconnect_interval=2.0,
+                        connection_class=_track_conn,
                     )
                     self._channel = await self._connection.channel(
                         publisher_confirms=True,
@@ -174,6 +179,9 @@ class RabbitMQPublisher:
         used_gen: int | None = None
         try:
             exchange, used_gen = await self._ensure_ready_with_gen()
+            conn_event = getattr(self._connection, "connected", None)
+            if isinstance(conn_event, asyncio.Event) and not conn_event.is_set():
+                await asyncio.wait_for(conn_event.wait(), timeout=min(self.publish_timeout_sec, 1.0))
             confirmation = await exchange.publish(
                 msg,
                 routing_key=target_key,
