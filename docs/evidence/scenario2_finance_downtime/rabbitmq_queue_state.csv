@@ -1,0 +1,10 @@
+captured_at,phase,queue,messages_ready,messages_unacknowledged,consumers
+2026-12-04T13:38:47.473Z,0_after_reset,tuition.queue,0,0,1
+2026-12-04T13:38:47.473Z,0_after_reset,tuition.retry,0,0,0
+2026-12-04T13:38:47.473Z,0_after_reset,tuition.dlq,0,0,0
+2026-12-04T13:39:26.248Z,2_finance_down_queued,tuition.queue,10,0,0
+2026-12-04T13:39:26.248Z,2_finance_down_queued,tuition.retry,0,0,0
+2026-12-04T13:39:26.248Z,2_finance_down_queued,tuition.dlq,0,0,0
+2026-12-04T13:39:32.563Z,3_after_recovery_drain,tuition.queue,0,0,1
+2026-12-04T13:39:32.564Z,3_after_recovery_drain,tuition.retry,0,0,0
+2026-12-04T13:39:32.564Z,3_after_recovery_drain,tuition.dlq,0,0,0

@@ -1,0 +1,2 @@
+invoice_id,request_id,student_id,semester,credits,amount,source_mode,status,sent_at,received_at,processed_at
+1,e1a4a62f-eab5-4ca7-b391-19fa7a9156b4,B22DCCN777,2026-1,18,9900000.00,ASYNC,CREATED,2026-12-04T13:41:58.304Z,2026-12-04T13:41:58.312Z,2026-12-04T13:41:58.315Z

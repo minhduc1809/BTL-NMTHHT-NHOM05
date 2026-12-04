@@ -1,0 +1,10 @@
+captured_at,phase,queue,messages_ready,messages_unacknowledged,consumers
+2026-12-04T13:41:05.959Z,1_before_rabbitmq_restart,tuition.queue,10,0,0
+2026-12-04T13:41:05.959Z,1_before_rabbitmq_restart,tuition.retry,0,0,0
+2026-12-04T13:41:05.959Z,1_before_rabbitmq_restart,tuition.dlq,0,0,0
+2026-12-04T13:41:26.535Z,2_after_rabbitmq_restart,tuition.queue,10,0,0
+2026-12-04T13:41:26.535Z,2_after_rabbitmq_restart,tuition.retry,0,0,0
+2026-12-04T13:41:26.535Z,2_after_rabbitmq_restart,tuition.dlq,0,0,0
+2026-12-04T13:41:33.682Z,3_after_consumer_reconnect_drain,tuition.queue,0,0,1
+2026-12-04T13:41:33.682Z,3_after_consumer_reconnect_drain,tuition.retry,0,0,0
+2026-12-04T13:41:33.682Z,3_after_consumer_reconnect_drain,tuition.dlq,0,0,0

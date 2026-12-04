@@ -1,0 +1,4 @@
+captured_at,phase,queue,messages_ready,messages_unacknowledged,consumers
+2026-12-04T13:42:19.975Z,after_poison_processing,tuition.queue,0,0,1
+2026-12-04T13:42:19.975Z,after_poison_processing,tuition.retry,0,0,0
+2026-12-04T13:42:19.975Z,after_poison_processing,tuition.dlq,2,0,0
