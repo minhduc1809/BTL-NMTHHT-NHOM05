@@ -22,10 +22,10 @@
 | Người phụ trách | Vai trò chính | Số đầu việc phụ trách | Số việc hỗ trợ / Review | Số việc ưu tiên Cao | Hoàn thành | Tỷ lệ |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
 | **Linh** | System Architect & Academic Service | 18 | 23 | 12 | 12 | 66,7% |
-| **Phúc** | Middleware RabbitMQ & Finance Service | 18 | 17 | 16 | 9 | 50,0% |
+| **Phúc** | Middleware RabbitMQ & Finance Service | 18 | 17 | 16 | 10 | 55,6% |
 | **Đức** | Dashboard, QA Testing, Benchmark & Báo cáo | 18 | 12 | 15 | 5 | 27,8% |
 | **Cả nhóm** | Đầu việc chung & Phối hợp nhóm | 4 | 6 | 4 | 0 | 0,0% |
-| **Tổng cộng** | **Toàn bộ dự án** | **58** | **58** | **47** | **26** | **44,8%** |
+| **Tổng cộng** | **Toàn bộ dự án** | **58** | **58** | **47** | **27** | **46,6%** |
 
 ### 1.3. Thống kê Tiến độ theo Giai đoạn Dự án
 
@@ -33,11 +33,11 @@
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Giai đoạn 1:** Lý thuyết & Thiết kế | 10 | 1 | 0 | 0 | 9 | 90,0% |
 | **Giai đoạn 2:** Hạ tầng & Môi trường | 7 | 0 | 1 | 0 | 6 | 85,7% |
-| **Giai đoạn 3:** Lập trình tích hợp | 15 | 5 | 0 | 0 | 10 | 66,7% |
+| **Giai đoạn 3:** Lập trình tích hợp | 15 | 4 | 0 | 0 | 11 | 73,3% |
 | **Giai đoạn 4:** Dashboard & Thực nghiệm | 13 | 13 | 0 | 0 | 0 | 0,0% |
 | **Giai đoạn 5:** Báo cáo học thuật | 7 | 6 | 0 | 0 | 1 | 14,3% |
 | **Giai đoạn 6:** Slide & Bảo vệ | 6 | 6 | 0 | 0 | 0 | 0,0% |
-| **Tổng cộng** | **58** | **31** | **1** | **0** | **26** | **44,8%** |
+| **Tổng cộng** | **58** | **30** | **1** | **0** | **27** | **46,6%** |
 
 ---
 
@@ -88,7 +88,7 @@
 | [x] | `G3-08` | Code Finance Consumer (`connect_robust`, Manual ACK & `Prefetch=1`) | Worker riêng trên container `finance-consumer` dùng `aio-pika` `connect_robust`, `auto_ack=False`, `prefetch_count=1`; chỉ gọi `message.ack()` sau khi commit DB | Phúc | Linh | Dùng AI kiểm tra luồng `try/except` bảo đảm không rò rỉ Unacked | Worker `finance-consumer` tiêu thụ hàng đợi ổn định | Cao |
 | [x] | `G3-09` | Phân luồng lỗi: Retry Queue (lỗi tạm) vs DLX/DLQ (Poison Message) | Dữ liệu sai (`amount <= 0`, lỗi JSON) gọi `nack(requeue=False)` đẩy thẳng vào `tuition.dlq`; lỗi tạm thời (DB bận giả lập) thử lại qua Retry Queue tối đa 3 lần trước khi sang DLQ | Phúc | Linh | Nhờ AI sinh cấu hình `x-dead-letter-exchange` và đếm header `x-death` | Queue `tuition.dlq` và `tuition.retry` hoạt động chuẩn | Cao |
 | [x] | `G3-10` | Cài đặt cơ chế Crash-Before-ACK thông minh (chống crash-loop) | Khi cờ `simulate_crash_before_ack=true` trong DB VÀ `message.redelivered == False`: lưu xong hóa đơn vào DB rồi thoát tiến trình `os._exit(1)` trước ACK; lần `redelivered=True` chạy tiếp bình thường | Phúc | Đức | Nhờ AI rà soát điều kiện `redelivered` tránh consumer crash vô tận | Cơ chế mô phỏng lặp thông điệp chạy mượt, không treo | Cao |
-| [ ] | `G3-11` | Cài đặt cơ chế bật/tắt Idempotency linh hoạt qua `processed_requests` | Trong cùng 1 DB transaction: khi bật Idempotency thì `INSERT processed_requests ON CONFLICT DO NOTHING` (trùng → ghi log `DUPLICATE_SKIPPED` & ACK); khi tắt → bỏ qua bảng khóa để tạo 2 hóa đơn trùng | Phúc | Linh | Dùng AI viết transaction PostgreSQL an toàn chống race condition | Chặn lặp 100% khi bật, tạo 2 dòng trực quan khi tắt | Cao |
+| [x] | `G3-11` | Cài đặt cơ chế bật/tắt Idempotency linh hoạt qua `processed_requests` | Trong cùng 1 DB transaction: khi bật Idempotency thì `INSERT processed_requests ON CONFLICT DO NOTHING` (trùng → ghi log `DUPLICATE_SKIPPED` & ACK); khi tắt → bỏ qua bảng khóa để tạo 2 hóa đơn trùng | Phúc | Linh | Dùng AI viết transaction PostgreSQL an toàn chống race condition | Chặn lặp 100% khi bật, tạo 2 dòng trực quan khi tắt | Cao |
 | [ ] | `G3-12` | Viết API `/monitor/overview` với timeout 0.4s & Graceful Fallback | Ghép log `academic_db` + `finance-api` (timeout 0.4s) + RabbitMQ HTTP API `:15672` (timeout 0.4s); khi Finance sập vẫn trả HTTP 200 kèm `sent_at`, chỉ số Ready/Unacked/DLQ và cờ `finance_online: false` | Đức | Linh | Dùng AI viết `asyncio.gather(..., return_exceptions=True)` chống treo | API `/monitor/overview` không bao giờ lỗi 500 khi demo | Cao |
 | [ ] | `G3-13` | Viết API Reset môi trường 1-Click (`/monitor/reset`) & Export CSV | Hỗ trợ xóa sạch dữ liệu 2 DB và purge các queue RabbitMQ qua 1 lệnh để chạy lại demo sạch sẽ + endpoint tải file CSV toàn bộ số liệu đo được | Đức | Linh | Dùng AI viết endpoint gọi RabbitMQ purge API và xuất `StreamingResponse` CSV | API `POST /monitor/reset` & `GET /monitor/export.csv` | Trung bình |
 | [ ] | `G3-14` | Xuất đặc tả OpenAPI tự động & kiểm tra Swagger UI | Trích xuất file `openapi.yaml`/`json` trực tiếp từ FastAPI `/openapi.json` trong 1 dòng lệnh cho cả Academic và Finance | Linh | Phúc | Dùng AI viết script xuất YAML sạch từ `/openapi.json` | File `docs/openapi-academic.yaml` & `openapi-finance.yaml` | Trung bình |
