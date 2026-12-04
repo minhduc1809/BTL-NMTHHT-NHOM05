@@ -1,0 +1,3 @@
+log_id,request_id,channel,redelivered,retry_attempt,idempotency_enabled,action_result,error_detail,received_at,processed_at,queue_wait_time_ms,processing_time_ms,e2e_latency_ms
+2,72a7b1ff-af12-4690-a379-843b37d23e49,ASYNC,True,0,False,PROCESSED,,2026-12-04T13:41:45.581Z,2026-12-04T13:41:45.586Z,1803.731,4.502,1808.233
+1,72a7b1ff-af12-4690-a379-843b37d23e49,ASYNC,False,0,False,CRASH_BEFORE_ACK,,2026-12-04T13:41:43.787Z,2026-12-04T13:41:43.789Z,9.513,2.041,11.554

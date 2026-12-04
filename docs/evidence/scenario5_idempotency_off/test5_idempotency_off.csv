@@ -1,0 +1,2 @@
+seq,phase,mode,http_status,request_id,academic_status,error_code,api_response_time_ms,client_wall_ms,sent_at,finance_action,queue_wait_time_ms,processing_time_ms,e2e_latency_ms
+1,1_publish_single_async,ASYNC,202,72a7b1ff-af12-4690-a379-843b37d23e49,QUEUED,,11.453,19.774,2026-12-04T13:41:43.778Z,PROCESSED,1803.731,4.502,1808.233
