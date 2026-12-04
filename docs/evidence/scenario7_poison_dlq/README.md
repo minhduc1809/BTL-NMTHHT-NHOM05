@@ -60,7 +60,7 @@ Script: reset DB/queue → `PATCH /api/config {artificial_delay_ms: 100, simulat
 - [`tuition_dlq_messages.json`](./tuition_dlq_messages.json) — payload gốc + header `x-death`
 - [`tuition_invoices_scenario7.csv`](./tuition_invoices_scenario7.csv) — đúng 5 hóa đơn hợp lệ
 - [`finance_processing_logs_dlq_cases.csv`](./finance_processing_logs_dlq_cases.csv) — 7 dòng log, 2 dòng `VALIDATION_REJECTED` kèm `error_detail`
-- [`containers_logs_scenario7.log`](./containers_logs_scenario7.log) — log JSON container
+- [`container_logs_scenario7.jsonl`](./container_logs_scenario7.jsonl) — log JSON container (`*.jsonl`)
 
 ---
 

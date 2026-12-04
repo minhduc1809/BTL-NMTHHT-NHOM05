@@ -41,7 +41,7 @@ Script tự động: reset 2 DB + purge 3 queue → baseline (Finance sống) �
 
 - **Số liệu thô 27 giao dịch:** [`test2_downtime.csv`](./test2_downtime.csv)
 - **Trạng thái queue tại từng pha (Ready/Unacked/Consumer):** [`rabbitmq_queue_state.csv`](./rabbitmq_queue_state.csv) — `tuition.queue` = `10 Ready / 0 consumer` khi Finance tắt.
-- **Log JSON nguyên bản của 2 container:** [`containers_logs_scenario2.log`](./containers_logs_scenario2.log)
+- **Log JSON nguyên bản của các container (mỗi dòng 1 JSON, có trường `service`):** [`container_logs_scenario2.jsonl`](./container_logs_scenario2.jsonl)
 
 ---
 

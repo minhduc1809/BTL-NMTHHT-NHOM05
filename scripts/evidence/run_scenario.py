@@ -327,13 +327,36 @@ def write_logs(out_dir: Path, filename: str, request_id: str | None) -> list[dic
     return logs
 
 
-def write_broker_logs(out_dir: Path, filename: str, since_seconds: int = 600) -> None:
-    """Capture the consumer + academic stdout JSON logs used as raw evidence."""
+def write_broker_logs(out_dir: Path, filename: str, since_seconds: int = 900) -> None:
+    """Capture container stdout as JSONL evidence (one JSON object per line, `service` tagged).
+
+    `docker compose logs` prefixes every line with the service name, so we pull each
+    container separately, keep only well-formed JSON log lines and tag the source service.
+    """
     stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    out = docker("logs", "--no-color", "--since", f"{since_seconds}s", "finance-consumer", "academic-service")
+    records: list[str] = []
+    for service in ("finance-consumer", "finance-api", "academic-service"):
+        proc = subprocess.run(
+            ["docker", "logs", "--no-color", "--since", f"{since_seconds}s", service],
+            capture_output=True,
+            text=True,
+            timeout=120,
+        )
+        for line in ((proc.stdout or "") + (proc.stderr or "")).splitlines():
+            line = line.strip()
+            if not line.startswith("{"):
+                continue
+            try:
+                payload = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            payload["service"] = service
+            records.append(json.dumps(payload, ensure_ascii=False))
+
     path = out_dir / filename
-    path.write_text(f"# captured_at={stamp} since={since_seconds}s (docker compose logs)\n{out}", encoding="utf-8")
-    print(f"  -> wrote {path.relative_to(REPO_ROOT)} ({len(out.splitlines())} lines)")
+    header = f"# captured_at={stamp} window={since_seconds}s records={len(records)}"
+    path.write_text("\n".join([header, *records]) + "\n", encoding="utf-8")
+    print(f"  -> wrote {path.relative_to(REPO_ROOT)} ({len(records)} JSON log lines)")
 
 
 # --------------------------------------------------------------------------- #
@@ -397,7 +420,7 @@ def scenario_2() -> None:
 
     rec.enrich()
     rec.write()
-    write_broker_logs(out, "containers_logs_scenario2.log")
+    write_broker_logs(out, "container_logs_scenario2.jsonl")
 
 
 def scenario_3() -> None:
@@ -446,7 +469,7 @@ def scenario_3() -> None:
 
     rec.enrich(timeout=40)
     rec.write()
-    write_broker_logs(out, "containers_logs_scenario3.log")
+    write_broker_logs(out, "container_logs_scenario3.jsonl")
 
 
 def _crash_scenario(num: int, idempotency: bool) -> None:
@@ -483,7 +506,7 @@ def _crash_scenario(num: int, idempotency: bool) -> None:
     logs = write_logs(out, f"finance_processing_logs_{suffix}.csv", request_id)
     rec.enrich()
     rec.write()
-    write_broker_logs(out, f"containers_logs_scenario{num}.log")
+    write_broker_logs(out, f"container_logs_scenario{num}.jsonl")
 
     print(f"  RESULT: {len(invoices)} invoice(s), actions={[l.get('action_result') for l in logs]}")
     assert len(invoices) == expected, f"expected {expected} invoices, got {len(invoices)}"
@@ -528,7 +551,7 @@ def scenario_7() -> None:
     rec.enrich()
     rec.write()
     write_logs(out, "finance_processing_logs_dlq_cases.csv", None)
-    write_broker_logs(out, "containers_logs_scenario7.log")
+    write_broker_logs(out, "container_logs_scenario7.jsonl")
 
     valid = [r for r in rec.rows if "valid" in r["phase"]]
     poison = [r for r in rec.rows if "poison" in r["phase"]]

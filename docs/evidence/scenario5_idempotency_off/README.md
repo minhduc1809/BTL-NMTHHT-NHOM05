@@ -60,7 +60,7 @@ Script: reset mọi DB/queue → `PATCH /api/config {artificial_delay_ms: 0, sim
 - [`test5_idempotency_off.csv`](./test5_idempotency_off.csv) — giao dịch gốc
 - [`tuition_invoices_off.csv`](./tuition_invoices_off.csv) — **2 hóa đơn trùng**
 - [`finance_processing_logs_off.csv`](./finance_processing_logs_off.csv) — chuỗi `CRASH_BEFORE_ACK → PROCESSED` với `redelivered=true`
-- [`containers_logs_scenario5.log`](./containers_logs_scenario5.log) — log JSON container, gồm dòng `CRASH_BEFORE_ACK` và `TUITION_RECEIVED redelivered=true`
+- [`container_logs_scenario5.jsonl`](./container_logs_scenario5.jsonl) — log JSON container (`*.jsonl`), gồm dòng `CRASH_BEFORE_ACK` và `TUITION_RECEIVED redelivered=true`
 
 ---
 

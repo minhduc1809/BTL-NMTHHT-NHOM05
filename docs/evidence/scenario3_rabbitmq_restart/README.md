@@ -53,7 +53,7 @@ Script: reset → `docker compose stop finance-api finance-consumer` (để tin 
 
 - [`test3_rabbitmq_restart.csv`](./test3_rabbitmq_restart.csv) — 10 giao dịch chi tiết
 - [`rabbitmq_queue_state.csv`](./rabbitmq_queue_state.csv) — 3 pha bộ đếm queue
-- [`containers_logs_scenario3.log`](./containers_logs_scenario3.log) — log JSON của consumer/academic (gồm `RABBITMQ_PUBLISHER_READY` sau reconnect)
+- [`container_logs_scenario3.jsonl`](./container_logs_scenario3.jsonl) — log JSON của consumer/academic (gồm `RABBITMQ_PUBLISHER_READY` sau reconnect)
 
 ---
 

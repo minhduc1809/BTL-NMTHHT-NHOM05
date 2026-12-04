@@ -54,7 +54,7 @@ Tổng số hóa đơn trong `finance_db` sau khi kết thúc kịch bản: **1*
 - [`test6_idempotency_on.csv`](./test6_idempotency_on.csv)
 - [`tuition_invoices_on.csv`](./tuition_invoices_on.csv) — **chỉ 1 hóa đơn**
 - [`finance_processing_logs_on.csv`](./finance_processing_logs_on.csv) — `DUPLICATE_SKIPPED` với `redelivered=true`
-- [`containers_logs_scenario6.log`](./containers_logs_scenario6.log) — log JSON `duplicate message skipped by idempotency`
+- [`container_logs_scenario6.jsonl`](./container_logs_scenario6.jsonl) — log JSON `duplicate message skipped by idempotency`
 
 ---
 
