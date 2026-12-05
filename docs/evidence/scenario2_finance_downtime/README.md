@@ -29,13 +29,15 @@ Script tự động: reset 2 DB + purge 3 queue → baseline (Finance sống) �
 
 | Pha | Finance | Kênh | n | HTTP trả về | Trạng thái `academic_db` | Kết quả `finance_db` | `api_response_time_ms` (p50 / max) | `queue_wait_time_ms` (min–max) | `e2e_latency_ms` |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **1. Baseline** | `up` | `SYNC` | 2 | `200 OK` | `COMPLETED` (2/2) | `PROCESSED` (2/2) | `319,9` / `326,3` | `0` | `307,4–314,7` |
+| **1. Baseline** | `up` | `SYNC` | 2 | `200 OK` | `COMPLETED` (2/2) | `PROCESSED` (2/2) | `319,9` / `326,3` | `0` | `313,4–326,3` |
 | **1. Baseline** | `up` | `ASYNC` | 2 | `202 Accepted` | `QUEUED` (2/2) | `PROCESSED` (2/2) | `7,3` / `9,0` | `6,8–298,9` | `309,3–600,1` |
 | **2. Finance TẮT** | `exited` | `SYNC` | 10 | **`504 Gateway Timeout`** (10/10) | `TIMEOUT` (10/10) | *không tới Finance* (0/10) | `3005,4` / `3012,2` | — | — |
 | **2. Finance TẮT** | `exited` | `ASYNC` | 10 | **`202 Accepted`** (10/10) | `QUEUED` (10/10) | *chờ trong queue* (Ready = 10) | `5,5` / `6,5` | `3359,2–5950,5` *(chờ đến khi Finance bật)* | `3665,0–6252,1` |
 | **3. Finance BẬT LẠI** | `up` | `ASYNC` | 3 | `202 Accepted` | `QUEUED` (3/3) | `PROCESSED` (3/3) | `5,3` / `5,8` | `5,2–592,6` | `307,0–894,3` |
 
 **Tổng hợp:** 27 giao dịch. Sync thành công **2/12 (16,7%)** — 10 lần hỏng đều do Finance tắt. Async được chấp nhận **15/15 (100%)** và được Finance xử lý đủ **15/15 (100%)** sau khi bật lại.
+
+> **Quy ước `G1-08` cho cột `e2e_latency_ms` ở nhánh `SYNC`:** cột này là số đo **tại `academic-service`**: $t_{\text{resp}} - t_{\text{sent}}$, tức **bằng đúng** `api_response_time_ms` (vì `t_{resp}` cũng là mốc Academic nhận phản hồi). Con số `processing_time_ms ≈ 301 ms` là số đo phía Finance nên nhỏ hơn — không dùng để tính E2E của nhánh Sync. Nhờ vậy trong bảng trên E2E luôn `≥` API Response Time; ở các dòng `TIMEOUT`, `e2e_latency_ms` **để trống** vì giao dịch chưa hoàn tất nên không có mốc kết thúc.
 
 ### Bộ Bằng chứng
 

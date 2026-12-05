@@ -225,6 +225,9 @@ class Recorder:
                 row["queue_wait_time_ms"] = round(float(entry.get("queue_wait_time_ms") or 0), 3)
                 row["processing_time_ms"] = round(float(entry.get("processing_time_ms") or 0), 3)
                 row["e2e_latency_ms"] = round(float(entry.get("e2e_latency_ms") or 0), 3)
+                if row["mode"] == "SYNC":
+                    # G1-08: E2E cua nhanh SYNC do tai Academic = (t_resp - t_sent) = api_response_time_ms
+                    row["e2e_latency_ms"] = row["api_response_time_ms"]
             pending = still
             if pending:
                 time.sleep(0.5)
@@ -333,7 +336,6 @@ def write_broker_logs(out_dir: Path, filename: str, since_seconds: int = 900) ->
     `docker compose logs` prefixes every line with the service name, so we pull each
     container separately, keep only well-formed JSON log lines and tag the source service.
     """
-    stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     records: list[str] = []
     for service in ("finance-consumer", "finance-api", "academic-service"):
         proc = subprocess.run(
@@ -354,8 +356,8 @@ def write_broker_logs(out_dir: Path, filename: str, since_seconds: int = 900) ->
             records.append(json.dumps(payload, ensure_ascii=False))
 
     path = out_dir / filename
-    header = f"# captured_at={stamp} window={since_seconds}s records={len(records)}"
-    path.write_text("\n".join([header, *records]) + "\n", encoding="utf-8")
+    # Pure JSONL: one JSON object per line, no comment header, so `jq`/pandas can read it directly.
+    path.write_text("\n".join(records) + "\n", encoding="utf-8")
     print(f"  -> wrote {path.relative_to(REPO_ROOT)} ({len(records)} JSON log lines)")
 
 
