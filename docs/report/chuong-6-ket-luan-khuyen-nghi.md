@@ -11,16 +11,16 @@
 
 ## 6.1. Tổng kết các kết quả đạt được của đồ án
 
-Thông qua việc xây dựng nguyên mẫu thực chiến gồm **6 container Docker độc lập** và kiểm chứng định lượng trên **549 giao dịch thực nghiệm** qua 8 kịch bản đối chứng, đồ án đã giải quyết trọn vẹn toàn bộ mục tiêu của Chủ đề 06 bằng số liệu đo đạc thực tế:
+Thông qua việc xây dựng nguyên mẫu thực chiến gồm **6 container Docker độc lập** (Python FastAPI `[12]`, PostgreSQL 16, RabbitMQ 3.13) và kiểm chứng định lượng trên **549 giao dịch thực nghiệm** qua 8 kịch bản đối chứng, đồ án đã giải quyết trọn vẹn toàn bộ mục tiêu của Chủ đề 06 bằng số liệu đo đạc thực tế:
 
 1. **Về hiệu năng phản hồi và khả năng hấp thụ tải đột biến:**
    - Ở điều kiện hoạt động bình thường (Kịch bản 1, độ trễ xử lý tại Finance `300 ms`), tích hợp bất đồng bộ qua RabbitMQ rút ngắn thời gian phản hồi phía người dùng (*API Response Time* tại trung vị P50) từ **`310,41 ms`** xuống **`4,31 ms`** (**nhanh gấp `~72 lần`**).
    - Dưới đỉnh tải đột biến **150 yêu cầu đồng thời** (Kịch bản 4), RabbitMQ đóng vai trò bộ đệm làm phẳng tải (*Queue-Based Load Leveling* `[1]`), giữ độ trễ phản hồi P95 chỉ **`249,81 ms`**, nhanh hơn **`1,96 lần`** so với REST không retry (`488,63 ms`) và **`4,90 lần`** so với REST bật `sync_retry` 2 lần (`1223,38 ms`).
 2. **Về tính sẵn sàng và độ bền dữ liệu trước sự cố hạ tầng:**
-   - Khi phân hệ `Finance` ngừng hoạt động hoàn toàn (Kịch bản 2), kênh REST đồng bộ thất bại **`10/10` (`0%`)** với tổng thời gian treo kết nối `30,06 giây` (`504 TIMEOUT`), trong khi kênh bất đồng bộ tiếp nhận **`10/10` (`100%`, P50 `5,5 ms`)**, bảo toàn trong hàng đợi và tự động xử lý hoàn tất 100% ngay khi `Finance` khôi phục.
+   - Khi phân hệ `Finance` ngừng hoạt động hoàn toàn (Kịch bản 2), trong pha downtime kênh REST đồng bộ thất bại **`10/10` (`0%` trong pha downtime; tổng kịch bản đạt `2/12` tính cả 2 mẫu baseline)** với tổng thời gian treo kết nối `30,06 giây` (`504 TIMEOUT`), trong khi kênh bất đồng bộ tiếp nhận **`10/10` trong pha downtime (`100%`, P50 `5,5 ms`)**, bảo toàn trong hàng đợi và tự động xử lý hoàn tất 100% ngay khi `Finance` khôi phục.
    - Khi chính RabbitMQ khởi động lại giữa chừng (Kịch bản 3, gián đoạn `~20,6 giây`), bộ ba cấu hình bền vững (`hostname: rabbitmq` cố định tên node Mnesia + named volume `rabbitmq_data` + `durable=true` & `delivery_mode=2`) bảo toàn nguyên vẹn **`10/10` thông điệp (`0` mất mát)** `[4]`.
 3. **Về tính toàn vẹn tài chính, cách ly lỗi và nhận diện giới hạn kiến trúc:**
-   - Thực nghiệm Kịch bản 5 và 6 chứng minh *At-least-once delivery* tất yếu dẫn tới tạo **2 hóa đơn trùng** nếu thiếu kiểm soát lũy đẳng, và việc kết hợp *Manual ACK* với bảng khóa nguyên tử `processed_requests(request_id PK)` trong cùng giao dịch PostgreSQL giúp đạt **Exactly-Once về mặt nghiệp vụ** với chi phí dưới **`1 ms`** (`5,28 ms` vs `4,50 ms`) `[3]`, `[7]`.
+   - Thực nghiệm Kịch bản 5 và 6 chứng minh *At-least-once delivery* tất yếu dẫn tới tạo **2 hóa đơn trùng** nếu thiếu kiểm soát lũy đẳng, và việc kết hợp *Manual ACK* với bảng khóa nguyên tử `processed_requests(request_id PK)` trong cùng giao dịch ACID PostgreSQL `[6]` (an toàn hơn khóa rời trên Redis `[11]`) giúp đạt **Exactly-Once về mặt nghiệp vụ** với chi phí dưới **`1 ms`** (`5,28 ms` vs `4,50 ms`) `[3]`, `[7]`.
    - Kịch bản 7 xác nhận cơ chế `nack(requeue=False)` + `tuition.dlx` cách ly tức thời 2 *Poison Message* vào `tuition.dlq` (`Ready = 2`) mà không làm gián đoạn 5 yêu cầu hợp lệ xen kẽ (`invoice_id 1 → 5`).
    - Ngược lại, Kịch bản 8 chỉ ra khách quan rằng khi chính RabbitMQ dừng hoạt động, toàn bộ `5/5` yêu cầu Async bị từ chối với HTTP `503 PUBLISH_FAILED` (`~1005 ms`) trong khi `2/2` yêu cầu Sync gọi thẳng `finance-api` vẫn hoàn tất `200 COMPLETED` (`~326 ms`) — khẳng định Message Broker đơn lẻ sẽ trở thành *Single Point of Failure (SPOF)* nếu thiếu mẫu thiết kế *Transactional Outbox*.
 
@@ -43,7 +43,7 @@ Từ số liệu thực nghiệm, việc lựa chọn giữa REST API đồng b�
 Để giữ hệ thống nguyên mẫu gọn nhẹ, dễ tái lập bằng một lệnh duy nhất trên máy cá nhân phục vụ mục tiêu kiểm chứng học thuật, đồ án vẫn còn một số giới hạn có chủ đích và đề xuất **4 hướng nâng cấp trực tiếp lên chuẩn sản xuất (*Production-ready*)**:
 
 1. **Triển khai *Transactional Outbox Pattern* kết hợp *Change Data Capture (Debezium)*:**
-   Thay vì publish trực tiếp lên RabbitMQ trong luồng xử lý HTTP của `academic-service` (vẫn chịu lỗi `503` khi Broker tắt ở Kịch bản 8 và tiềm ẩn cửa sổ *Dual-Write*), nâng cấp lên ghi nguyên tử bảng `outbox_events` chung transaction với `tuition_requests`, sau đó dùng tiến trình Outbox Relay hoặc Debezium đọc WAL của PostgreSQL đẩy sang RabbitMQ `[3]`.
+   Thay vì publish trực tiếp lên RabbitMQ trong luồng xử lý HTTP của `academic-service` (vẫn chịu lỗi `503` khi Broker tắt ở Kịch bản 8 và tiềm ẩn cửa sổ *Dual-Write*), nâng cấp lên ghi nguyên tử bảng `outbox_events` chung transaction với `tuition_requests`, sau đó dùng tiến trình Outbox Relay hoặc Debezium đọc nhật ký WAL của PostgreSQL đẩy sang RabbitMQ `[2]`, `[3]`.
 2. **Nâng cấp từ Classic Durable Queue lên *RabbitMQ Quorum Queues* (cụm ≥ 3 node):**
    Chuyển `tuition.queue`, `tuition.retry` và `tuition.dlq` sang `x-queue-type: quorum` vận hành trên thuật toán đồng thuận **Raft** `[8]`. Khi đó, *Publisher Confirm* đảm bảo thông điệp đã được sao chép an toàn trên đa số node, chịu được lỗi hỏng ổ đĩa vật lý của một máy chủ Broker mà không mất dữ liệu.
 3. **Mở rộng ngang (*Horizontal Scaling*) tầng `finance-consumer` và công cụ Replay DLQ có kiểm soát:**

@@ -3,8 +3,8 @@
 > **Mã công việc:** `G6-04` *(Đầu việc phối hợp chung cả nhóm)*  
 > **Cấu trúc phân mảng:**  
 > - **Phần I (Câu 1 → Câu 7):** Kiến trúc 6 Container, Academic Service, Sync Retry, Publisher Confirms, Dual-Write/Outbox & Đo lường UTC *(Phụ trách biên soạn: **Linh**)*  
-> - **Phần II (Câu 8 → Câu 14):** RabbitMQ Persistence, Manual ACK, Retry `x-death`/DLQ, Crash-before-ACK & Khóa lũy đẳng `processed_requests` *(Phụ trách bổ sung: **Phúc**)*  
-> - **Phần III (Câu 15 → Câu 20):** Giám sát Fallback `0.4s`, Reset 1-Click, Phương pháp Benchmark 150 req & Phân tích sai số đồng hồ ảo hóa *(Phụ trách bổ sung: **Đức**)*
+> - **Phần II (Câu 8 → Câu 14):** RabbitMQ Persistence, Manual ACK, Retry `x-death`/DLQ, Crash-before-ACK & Khóa lũy đẳng `processed_requests` *(Phụ trách biên soạn: **Phúc**)*  
+> - **Phần III (Câu 15 → Câu 20):** Giám sát Fallback `0.4s`, Reset 1-Click, Phương pháp Benchmark 150 req & Phân tích sai số đồng hồ ảo hóa *(Phụ trách biên soạn: **Đức**)*
 
 ---
 
@@ -47,7 +47,7 @@
 
 ---
 
-## Phần II — RabbitMQ Persistence, Retry/DLQ & Consumer Idempotency (Phúc bổ sung Câu 8 → Câu 14)
+## Phần II — RabbitMQ Persistence, Retry/DLQ & Consumer Idempotency (Phúc)
 
 ### Câu 8. Vì sao consumer phải dùng Manual ACK (`auto_ack=False`) và `prefetch_count = 1`? Nếu để `auto_ack=True` thì sao?
 - **Đáp án trọng tâm:**
