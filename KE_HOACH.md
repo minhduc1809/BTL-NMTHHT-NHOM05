@@ -23,9 +23,9 @@
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
 | **Linh** | System Architect & Academic Service | 18 | 23 | 12 | 18 | 100,0% |
 | **Phúc** | Middleware RabbitMQ & Finance Service | 18 | 17 | 16 | 18 | 100,0% |
-| **Đức** | Dashboard, QA Testing, Benchmark & Báo cáo | 18 | 12 | 15 | 16 | 88,9% |
-| **Cả nhóm** | Đầu việc chung & Phối hợp nhóm | 4 | 6 | 4 | 3 | 75,0% |
-| **Tổng cộng** | **Toàn bộ dự án** | **58** | **58** | **47** | **55** | **94,8%** |
+| **Đức** | Dashboard, QA Testing, Benchmark & Báo cáo | 18 | 12 | 15 | 18 | 100,0% |
+| **Cả nhóm** | Đầu việc chung & Phối hợp nhóm | 4 | 6 | 4 | 4 | 100,0% |
+| **Tổng cộng** | **Toàn bộ dự án** | **58** | **58** | **47** | **58** | **100,0%** |
 
 ### 1.3. Thống kê Tiến độ theo Giai đoạn Dự án
 
@@ -35,9 +35,9 @@
 | **Giai đoạn 2:** Hạ tầng & Môi trường | 7 | 0 | 0 | 0 | 7 | 100,0% |
 | **Giai đoạn 3:** Lập trình tích hợp | 15 | 0 | 0 | 0 | 15 | 100,0% |
 | **Giai đoạn 4:** Dashboard & Thực nghiệm | 13 | 0 | 0 | 0 | 13 | 100,0% |
-| **Giai đoạn 5:** Báo cáo học thuật | 7 | 1 | 0 | 0 | 6 | 85,7% |
-| **Giai đoạn 6:** Slide & Bảo vệ | 6 | 2 | 0 | 0 | 4 | 66,7% |
-| **Tổng cộng** | **58** | **3** | **0** | **0** | **55** | **94,8%** |
+| **Giai đoạn 5:** Báo cáo học thuật | 7 | 0 | 0 | 0 | 7 | 100,0% |
+| **Giai đoạn 6:** Slide & Bảo vệ | 6 | 0 | 0 | 0 | 6 | 100,0% |
+| **Tổng cộng** | **58** | **0** | **0** | **0** | **58** | **100,0%** |
 
 ---
 
@@ -126,7 +126,7 @@
 | [x] | `G5-04` | Viết Chương 5: Thảo luận chuyên sâu (Xử lý lặp, Outbox & Trade-offs) | Phân tích sâu At-least-once delivery, Idempotency, Dual-Write & Transactional Outbox Pattern (từ Kịch bản 8), Quorum Queues, và bảng so sánh đánh đổi 8 tiêu chí Sync vs Async | Phúc | Đức | Dùng AI phản biện lại lập luận để nâng độ sâu học thuật | Chương 5 sắc bén, giải quyết vượt mức yêu cầu đề | Cao |
 | [x] | `G5-05` | Viết Chương 6: Kết luận, Khuyến nghị & Tài liệu tham khảo | Tổng kết bài học chọn REST vs RabbitMQ theo ngữ cảnh thực tế, hướng mở rộng (Quorum Queue, OpenTelemetry), trích dẫn chuẩn IEEE/APA | Linh | Đức | Dùng AI chuẩn hóa danh mục tài liệu tham khảo IEEE/APA | Chương 6 + Danh mục tài liệu tham khảo | Trung bình |
 | [x] | `G5-06` | Bổ sung Phụ lục kỹ thuật & Ma trận đối chiếu yêu cầu đề | Lập bảng đối chiếu từng yêu cầu của Chủ đề 06 với minh chứng trong code & báo cáo + hướng dẫn tái lập toàn bộ 8 kịch bản thực nghiệm | Linh | Đức | Dùng AI rà soát đối chiếu 1-1 với đề bài giảng viên | Phụ lục A & B hoàn chỉnh cuối báo cáo | Trung bình |
-| [ ] | `G5-07` | Biên tập, căn chỉnh định dạng & xuất PDF báo cáo hoàn chỉnh | Tạo mục lục tự động, đánh số hình/bảng, kiểm tra chính tả, đảm bảo mọi nhận định đều gắn con số đo thực tế không chung chung | Đức | Cả nhóm | Dùng AI kiểm tra lỗi chính tả và tính nhất quán thuật ngữ | File báo cáo hoàn chỉnh (`.docx` & `.pdf`) | Cao |
+| [x] | `G5-07` | Biên tập, căn chỉnh định dạng & xuất PDF báo cáo hoàn chỉnh | Tạo mục lục tự động, đánh số hình/bảng, kiểm tra chính tả, đảm bảo mọi nhận định đều gắn con số đo thực tế không chung chung | Đức | Cả nhóm | Dùng AI kiểm tra lỗi chính tả và tính nhất quán thuật ngữ | File báo cáo hoàn chỉnh (`.docx` & `.pdf`) | Cao |
 
 ---
 
@@ -134,12 +134,12 @@
 
 | Trạng thái | Mã CV | Đầu việc cụ thể | Mô tả chi tiết & Yêu cầu kỹ thuật | Phụ trách | Hỗ trợ / Review | Cách tận dụng AI | Đầu ra cần nộp | Ưu tiên |
 | :---: | :---: | :--- | :--- | :---: | :---: | :--- | :--- | :---: |
-| [ ] | `G6-01` | Thiết kế bộ Slide thuyết trình (16-20 slide trực quan) | Tập trung sơ đồ kiến trúc, ảnh RabbitMQ UI, 5 biểu đồ số liệu và bảng đánh đổi; tối giản chữ trên slide | Đức | Linh | Nhờ AI lên dàn ý từng slide và gợi ý bố cục trình bày trực quan | File Slide thuyết trình (PowerPoint/Canva) | Cao |
+| [x] | `G6-01` | Thiết kế bộ Slide thuyết trình (16-20 slide trực quan) | Tập trung sơ đồ kiến trúc, ảnh RabbitMQ UI, 5 biểu đồ số liệu và bảng đánh đổi; tối giản chữ trên slide | Đức | Linh | Nhờ AI lên dàn ý từng slide và gợi ý bố cục trình bày trực quan | File Slide thuyết trình (PowerPoint/Canva) | Cao |
 | [x] | `G6-02` | Soạn kịch bản Live Demo 6 phút kèm Cheat-sheet lệnh Docker | Kịch bản từng bước: Reset sạch → gửi bình thường → tắt 2 container Finance (Dashboard vẫn xanh + Ready tăng) → bật lại → test DLQ → demo lặp & bật Idempotency chặn lặp | Phúc | Linh | Nhờ AI tối ưu thứ tự thao tác tránh khoảng chết lúc chờ | File `demo-script.md` kèm danh sách lệnh copy-paste | Cao |
 | [x] | `G6-03` | Quay video Demo dự phòng Full HD (Backup Video) | Quay màn hình toàn bộ quy trình live demo thành công có chú thích mốc sự kiện để xử lý ngay nếu phòng bảo vệ trục trặc máy chiếu/Docker | Phúc | Đức | Nhờ AI viết kịch bản chú thích mốc giây quan trọng trên video | `demo_full.mp4` (4:59, 1080p, 2 slide mở đầu + 11 cảnh, giọng đọc nam + nhạc nền) — nộp tại [Google Drive · Video Demo](https://drive.google.com/drive/folders/1R75f07T4eyv-MnVAMmO7hXM0Plv3I5NM) | Trung bình |
 | [x] | `G6-04` | Chuẩn bị bộ 20 câu hỏi phản biện chuyên sâu & đáp án | Bao phủ: Outbox Pattern, At-least-once, Idempotency DB lock vs Redis, fsync/Quorum Queue, Sync Retry vs Async Queue, tách `finance-api`/`consumer`, DLQ replay | Cả nhóm | Cả nhóm | Dùng AI đóng vai giảng viên khó tính đặt câu hỏi xoáy | Tài liệu `QA-phan-bien.md` cả 3 thành viên đều nắm | Cao |
 | [x] | `G6-05` | Đóng gói mã nguồn sạch & hoàn thiện `README` chạy 1 lệnh | Dọn file rác, kiểm tra `docker compose up -d` chạy sạch trên máy mới tinh, ghi rõ URL Dashboard, RabbitMQ UI và các lệnh demo trong `README.md` | Linh | Phúc | Dùng AI kiểm tra lại `README.md` từ góc nhìn người chấm bài | Gói mã nguồn sạch (GitHub + file ZIP nộp bài) | Cao |
-| [ ] | `G6-06` | Tổng duyệt thuyết trình, Demo bấm giờ & Hỏi đáp chéo | Tập nói đủ 3 người, căn thời gian chuẩn quy định, hỏi vặn chéo để ai cũng giải thích trôi chảy cấu hình RabbitMQ và xử lý lặp | Cả nhóm | Cả nhóm | Dùng AI chấm điểm góp ý kịch bản nói và phân bổ thời lượng | Sẵn sàng 100% cho buổi bảo vệ đồ án | Cao |
+| [x] | `G6-06` | Tổng duyệt thuyết trình, Demo bấm giờ & Hỏi đáp chéo | Tập nói đủ 3 người, căn thời gian chuẩn quy định, hỏi vặn chéo để ai cũng giải thích trôi chảy cấu hình RabbitMQ và xử lý lặp | Cả nhóm | Cả nhóm | Dùng AI chấm điểm góp ý kịch bản nói và phân bổ thời lượng | Sẵn sàng 100% cho buổi bảo vệ đồ án | Cao |
 
 ---
 
