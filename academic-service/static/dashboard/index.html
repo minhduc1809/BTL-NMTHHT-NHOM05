@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NMTHHT Nhóm 05 — Academic ↔ Finance Integration Monitor</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    .mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; font-variant-numeric: tabular-nums; }
+    @keyframes pulseDot { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+    .pulse-dot { animation: pulseDot 1.6s ease-in-out infinite; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen antialiased">
+  <!-- Top Bar -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-slate-900 text-white flex items-center justify-center font-bold text-sm tracking-tight">
+          06
+        </div>
+        <div>
+          <h1 class="text-sm sm:text-base font-bold text-slate-900 leading-tight">
+            Academic ↔ Finance Integration Monitor
+          </h1>
+          <p class="text-xs text-slate-500">
+            Chủ đề 06 · Nhóm 05 · REST Đồng bộ vs RabbitMQ Bất đồng bộ (UTC ISO-8601)
+          </p>
+        </div>
+      </div>
+
+      <!-- Live Service LEDs -->
+      <div class="flex flex-wrap items-center gap-2 text-xs font-medium">
+        <span id="led-academic" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 pulse-dot"></span>
+          Academic: ONLINE
+        </span>
+        <span id="led-finance" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
+          <span class="w-2 h-2 rounded-full bg-slate-400"></span>
+          Finance: Đang kiểm tra...
+        </span>
+        <span id="led-rabbitmq" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
+          <span class="w-2 h-2 rounded-full bg-slate-400"></span>
+          RabbitMQ: Đang kiểm tra...
+        </span>
+        <span id="led-consumers" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200 mono">
+          Consumers: 0
+        </span>
+      </div>
+
+      <!-- Utility Actions -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btn-poll-toggle" type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition">
+          <span id="poll-dot" class="w-2 h-2 rounded-full bg-emerald-500 pulse-dot"></span>
+          <span id="poll-label">Auto-poll 1s: BẬT</span>
+        </button>
+        <a href="/monitor/export.csv" download="tuition_metrics_export.csv"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 transition">
+          Xuất CSV
+        </a>
+        <button id="btn-reset" type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-rose-300 bg-rose-50 text-rose-700 hover:bg-rose-100 transition">
+          Reset 1-Click
+        </button>
+        <a href="/docs" target="_blank" rel="noopener"
+          class="inline-flex items-center px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition">
+          Swagger
+        </a>
+        <a href="http://localhost:15672" target="_blank" rel="noopener"
+          class="inline-flex items-center px-2.5 py-1.5 rounded-lg text-xs font-medium text-amber-700 hover:bg-amber-50 transition">
+          RabbitMQ UI ↗
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-[1440px] mx-auto px-4 sm:px-6 py-5 space-y-5">
+    <!-- Fallback / Warning Banner (visible when Finance or RabbitMQ offline) -->
+    <div id="warning-banner" class="hidden rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs sm:text-sm text-amber-900 flex items-start justify-between gap-3">
+      <div>
+        <span class="font-bold">Chế độ Graceful Fallback đang hoạt động (`CHK-04`):</span>
+        <span id="warning-text" class="ml-1"></span>
+      </div>
+      <span id="last-sync-ts" class="mono text-xs text-amber-700 whitespace-nowrap"></span>
+    </div>
+
+    <!-- Action Feedback Toast -->
+    <div id="toast-box" class="hidden rounded-xl border px-4 py-2.5 text-xs sm:text-sm font-medium flex items-center justify-between gap-3">
+      <span id="toast-msg"></span>
+      <button id="toast-close" type="button" class="text-xs underline opacity-75 hover:opacity-100">Đóng</button>
+    </div>
+
+    <!-- Telemetry KPI Strip -->
+    <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+      <div id="card-ready" class="bg-white rounded-xl border border-slate-200 p-3.5 transition">
+        <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">tuition.queue Ready</div>
+        <div id="kpi-ready" class="mt-1 text-2xl font-bold mono text-slate-900">0</div>
+        <div class="mt-0.5 text-[11px] text-slate-500">Chờ Consumer tiêu thụ</div>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200 p-3.5">
+        <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">tuition.queue Unacked</div>
+        <div id="kpi-unacked" class="mt-1 text-2xl font-bold mono text-slate-900">0</div>
+        <div class="mt-0.5 text-[11px] text-slate-500">Đang xử lý (`prefetch=1`)</div>
+      </div>
+
+      <div id="card-retry" class="bg-white rounded-xl border border-slate-200 p-3.5 transition">
+        <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">tuition.retry (TTL 3s)</div>
+        <div id="kpi-retry" class="mt-1 text-2xl font-bold mono text-violet-700">0</div>
+        <div class="mt-0.5 text-[11px] text-slate-500">Lỗi tạm thời (≤ 3 lần)</div>
+      </div>
+
+      <div id="card-dlq" class="bg-white rounded-xl border border-slate-200 p-3.5 transition">
+        <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">tuition.dlq (Poison)</div>
+        <div id="kpi-dlq" class="mt-1 text-2xl font-bold mono text-rose-700">0</div>
+        <div class="mt-0.5 text-[11px] text-slate-500">Tin hỏng đã cách ly</div>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200 p-3.5">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Hóa đơn Finance DB</span>
+          <button id="btn-toggle-invoices" type="button" class="text-[11px] font-semibold text-blue-600 hover:underline">
+            Soi bảng
+          </button>
+        </div>
+        <div id="kpi-invoices" class="mt-1 text-2xl font-bold mono text-emerald-700">—</div>
+        <div id="kpi-dup-summary" class="mt-0.5 text-[11px] text-slate-500">Chặn lặp: 0 · Crash: 0</div>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200 p-3.5">
+        <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">API Resp Avg (Sync / Async)</div>
+        <div class="mt-1 flex items-baseline gap-1.5 mono">
+          <span id="kpi-sync-api" class="text-lg font-bold text-blue-600">—</span>
+          <span class="text-slate-400 text-xs">/</span>
+          <span id="kpi-async-api" class="text-lg font-bold text-amber-600">—</span>
+        </div>
+        <div id="kpi-success-rate" class="mt-0.5 text-[11px] text-slate-500 mono">Sync: 0/0 · Async: 0/0</div>
+      </div>
+    </section>
+
+    <!-- Control Grid -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <!-- Left: Tuition Request Form & Quick Actions -->
+      <div class="lg:col-span-7 bg-white rounded-xl border border-slate-200 p-4 sm:p-5 space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">Gửi Yêu cầu Tạo Khoản Học phí</h2>
+            <p class="text-xs text-slate-500">Đối chứng trực tiếp kênh REST Đồng bộ và RabbitMQ Bất đồng bộ</p>
+          </div>
+          <label class="inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer select-none">
+            <input id="chk-auto-seq" type="checkbox" checked class="rounded border-slate-300 text-slate-900" />
+            Tự tăng MSSV
+          </label>
+        </div>
+
+        <form id="tuition-form" class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+          <div>
+            <label for="inp-student-id" class="block text-[11px] font-semibold text-slate-600 mb-1">Mã sinh viên</label>
+            <input id="inp-student-id" type="text" value="B22DCCN001"
+              class="w-full px-2.5 py-1.5 text-xs mono rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div class="sm:col-span-2">
+            <label for="inp-student-name" class="block text-[11px] font-semibold text-slate-600 mb-1">Họ tên sinh viên</label>
+            <input id="inp-student-name" type="text" value="Nguyen Van An"
+              class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label for="inp-semester" class="block text-[11px] font-semibold text-slate-600 mb-1">Học kỳ</label>
+            <input id="inp-semester" type="text" value="2026-1"
+              class="w-full px-2.5 py-1.5 text-xs mono rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label for="inp-credits" class="block text-[11px] font-semibold text-slate-600 mb-1">Tín chỉ</label>
+            <input id="inp-credits" type="number" value="18"
+              class="w-full px-2.5 py-1.5 text-xs mono rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div class="col-span-2 sm:col-span-3">
+            <label for="inp-amount" class="block text-[11px] font-semibold text-slate-600 mb-1">Số tiền học phí (VND)</label>
+            <input id="inp-amount" type="number" step="1000" value="9900000"
+              class="w-full px-2.5 py-1.5 text-xs mono rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div class="col-span-2 flex items-end gap-2">
+            <button id="btn-send-sync" type="button"
+              class="flex-1 px-3 py-2 rounded-lg text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700 active:scale-[0.99] transition">
+              Gửi SYNC (REST)
+            </button>
+            <button id="btn-send-async" type="button"
+              class="flex-1 px-3 py-2 rounded-lg text-xs font-semibold bg-amber-600 text-white hover:bg-amber-700 active:scale-[0.99] transition">
+              Gửi ASYNC (MQ)
+            </button>
+          </div>
+        </form>
+
+        <!-- Batch & Fault Injection Buttons -->
+        <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2">
+          <span class="text-[11px] font-semibold uppercase tracking-wide text-slate-400 mr-1">Thao tác nhanh Demo:</span>
+          <button id="btn-batch-sync" type="button"
+            class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 transition">
+            Batch 20 Sync
+          </button>
+          <button id="btn-batch-async" type="button"
+            class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100 transition">
+            Batch 20 Async
+          </button>
+          <button id="btn-send-poison" type="button"
+            class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 transition">
+            Bắn 2 Poison Test DLQ (Kịch bản 7)
+          </button>
+          <span id="batch-progress" class="text-xs mono text-slate-500 ml-auto"></span>
+        </div>
+      </div>
+
+      <!-- Right: Dynamic Runtime Config Switches -->
+      <div class="lg:col-span-5 bg-white rounded-xl border border-slate-200 p-4 sm:p-5 space-y-3.5">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">Công tắc Cấu hình Runtime (Lưu DB)</h2>
+            <p class="text-xs text-slate-500">Giữ nguyên trạng thái ngay cả khi `finance-consumer` crash & restart</p>
+          </div>
+          <span id="cfg-sync-badge" class="text-[11px] mono text-slate-400"></span>
+        </div>
+
+        <!-- Artificial Delay -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between text-xs">
+            <label for="inp-delay" class="font-semibold text-slate-700">Độ trễ giả lập Finance (`artificial_delay_ms`)</label>
+            <span id="lbl-delay" class="mono font-bold text-slate-900">300 ms</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <input id="inp-delay" type="range" min="0" max="4000" step="50" value="300" class="flex-1 accent-slate-900" />
+            <div class="flex gap-1">
+              <button type="button" data-delay="0" class="delay-preset px-2 py-0.5 text-[11px] mono rounded border border-slate-200 hover:bg-slate-100">0</button>
+              <button type="button" data-delay="300" class="delay-preset px-2 py-0.5 text-[11px] mono rounded border border-slate-200 hover:bg-slate-100">300</button>
+              <button type="button" data-delay="3500" class="delay-preset px-2 py-0.5 text-[11px] mono rounded border border-rose-200 text-rose-700 hover:bg-rose-50" title="Vượt timeout 3s của Academic Sync">3500</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Toggles -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+          <label class="flex items-center justify-between p-2.5 rounded-lg border border-slate-200 bg-slate-50/70 cursor-pointer">
+            <div>
+              <div class="text-xs font-semibold text-slate-800">Idempotency Lock</div>
+              <div class="text-[11px] text-slate-500">`processed_requests` (`CHK-01`)</div>
+            </div>
+            <input id="sw-idempotency" type="checkbox" checked class="w-4 h-4 accent-emerald-600" />
+          </label>
+
+          <label class="flex items-center justify-between p-2.5 rounded-lg border border-slate-200 bg-slate-50/70 cursor-pointer">
+            <div>
+              <div class="text-xs font-semibold text-slate-800">Crash-Before-ACK</div>
+              <div class="text-[11px] text-slate-500">Guard `redelivered=False` (`CHK-07`)</div>
+            </div>
+            <input id="sw-crash" type="checkbox" class="w-4 h-4 accent-rose-600" />
+          </label>
+
+          <label class="flex items-center justify-between p-2.5 rounded-lg border border-slate-200 bg-slate-50/70 cursor-pointer">
+            <div>
+              <div class="text-xs font-semibold text-slate-800">Giả lập DB bận</div>
+              <div class="text-[11px] text-slate-500">Retry Queue TTL 3s (`CHK-11`)</div>
+            </div>
+            <input id="sw-transient" type="checkbox" class="w-4 h-4 accent-violet-600" />
+          </label>
+
+          <label class="flex items-center justify-between p-2.5 rounded-lg border border-blue-200 bg-blue-50/50 cursor-pointer">
+            <div>
+              <div class="text-xs font-semibold text-blue-900">Academic Sync Retry</div>
+              <div class="text-[11px] text-blue-700">Thử lại tối đa 2 lần (`CHK-13`)</div>
+            </div>
+            <input id="sw-sync-retry" type="checkbox" class="w-4 h-4 accent-blue-600" />
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- Collapsible Invoices Inspector (Scenario 5 vs 6 Verification) -->
+    <section id="invoices-panel" class="hidden bg-white rounded-xl border border-emerald-200 overflow-hidden">
+      <div class="px-4 py-3 bg-emerald-50/70 border-b border-emerald-200 flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-bold text-emerald-950">Bảng Hóa đơn Thực tế (`finance_db.tuition_invoices`)</h3>
+          <p class="text-xs text-emerald-800">Đối chứng trực tiếp 2 dòng trùng (Kịch bản 5 — Tắt Idempotency) vs 1 dòng duy nhất (Kịch bản 6 — Bật Idempotency)</p>
+        </div>
+        <button id="btn-refresh-invoices" type="button" class="px-3 py-1 rounded-lg text-xs font-semibold bg-white border border-emerald-300 text-emerald-800 hover:bg-emerald-100">
+          Tải lại
+        </button>
+      </div>
+      <div class="overflow-x-auto max-h-64">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-slate-50 text-slate-600 border-b border-slate-200 sticky top-0">
+            <tr>
+              <th class="px-3 py-2 font-semibold">Invoice ID</th>
+              <th class="px-3 py-2 font-semibold">Request ID</th>
+              <th class="px-3 py-2 font-semibold">MSSV</th>
+              <th class="px-3 py-2 font-semibold">Kênh</th>
+              <th class="px-3 py-2 font-semibold text-right">Số tiền (VND)</th>
+              <th class="px-3 py-2 font-semibold">received_at (UTC)</th>
+              <th class="px-3 py-2 font-semibold">processed_at (UTC)</th>
+            </tr>
+          </thead>
+          <tbody id="invoices-tbody" class="divide-y divide-slate-100 mono"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Live Transactions & 4 Latency Metrics Table (G4-02) -->
+    <section class="bg-white rounded-xl border border-slate-200 overflow-hidden">
+      <div class="px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-sm font-bold text-slate-900">Bảng Log Thời gian thực & 4 Chỉ số Độ trễ (`G4-02`)</h2>
+          <p class="text-xs text-slate-500">
+            Hợp nhất `academic_db` + `finance_db` theo Correlation ID (`request_id`) · Chuẩn UTC ISO-8601 mili-giây
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-xs font-medium">
+            <button type="button" data-filter="ALL" class="filter-btn px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-sm">Tất cả</button>
+            <button type="button" data-filter="SYNC" class="filter-btn px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900">SYNC</button>
+            <button type="button" data-filter="ASYNC" class="filter-btn px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900">ASYNC</button>
+            <button type="button" data-filter="ISSUES" class="filter-btn px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900">Lỗi & Lặp</button>
+          </div>
+          <input id="inp-search" type="search" placeholder="Lọc request_id / MSSV..."
+            class="px-2.5 py-1.5 text-xs mono rounded-lg border border-slate-300 w-48 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-slate-50 text-slate-600 border-b border-slate-200">
+            <tr>
+              <th class="px-3 py-2.5 font-semibold">Request ID</th>
+              <th class="px-3 py-2.5 font-semibold">Sinh viên / Học phí</th>
+              <th class="px-3 py-2.5 font-semibold">Kênh</th>
+              <th class="px-3 py-2.5 font-semibold">Trạng thái Academic → Finance</th>
+              <th class="px-3 py-2.5 font-semibold">sent_at (UTC)</th>
+              <th class="px-3 py-2.5 font-semibold text-right">API Resp (ms)</th>
+              <th class="px-3 py-2.5 font-semibold text-right">Queue Wait (ms)</th>
+              <th class="px-3 py-2.5 font-semibold text-right">Processing (ms)</th>
+              <th class="px-3 py-2.5 font-semibold text-right">E2E Latency (ms)</th>
+            </tr>
+          </thead>
+          <tbody id="tx-tbody" class="divide-y divide-slate-100">
+            <tr>
+              <td colspan="9" class="px-4 py-8 text-center text-slate-400">
+                Chưa có giao dịch nào. Hãy gửi thử một yêu cầu SYNC hoặc ASYNC phía trên.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Footer Latency Summary -->
+      <div class="px-4 py-2.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600 mono">
+        <div id="footer-stats">Tổng: 0 giao dịch</div>
+        <div id="footer-p95">P95 — Sync E2E: — | Async API Resp: — | Async E2E: —</div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>
