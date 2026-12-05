@@ -61,15 +61,18 @@ ABSTRACT_TEXT = (
     "Báo cáo này trình bày nghiên cứu lý thuyết và đánh giá thực nghiệm đối chứng giữa hai mô hình tích hợp hệ thống phân tán phổ biến: "
     "tích hợp đồng bộ qua REST API và tích hợp bất đồng bộ qua Message-Oriented Middleware (RabbitMQ/AMQP), trên bài toán thực tế truyền yêu cầu "
     "tạo khoản học phí từ phân hệ Đào tạo (Academic Service) sang phân hệ Tài chính (Finance Service). "
-    "Nhóm thực hiện xây dựng hạ tầng thực nghiệm gồm 6 Docker Containers theo kiến trúc Database-per-Service, dùng chung một hàm nghiệp vụ lõi "
-    "và đồng bộ mốc thời gian UTC nhằm tách bạch 4 chỉ số độ trễ (API Response Time, Queue Wait Time, Processing Time, End-to-End Latency) "
+    "Nhóm thực hiện xây dựng hạ tầng thực nghiệm gồm 6 Docker Containers độc lập (Python FastAPI, PostgreSQL 16, RabbitMQ 3.13) theo kiến trúc Database-per-Service, "
+    "đồng bộ mốc thời gian UTC nhằm tách bạch 4 chỉ số độ trễ (API Response Time, Queue Wait Time, Processing Time, End-to-End Latency) "
     "qua 8 kịch bản đối chứng với 549 giao dịch có truy vết request_id 1–1 cùng 42/42 kiểm thử tự động đạt chuẩn. "
-    "Kết quả thực nghiệm chứng minh tích hợp bất đồng bộ rút ngắn thời gian phản hồi API gấp 19,2 lần ở tải cơ sở (16,71 ms so với 320,31 ms) "
-    "và gấp 117 lần dưới tải đột biến 150 yêu cầu (P50 = 25,1 ms so với 2.949,4 ms), đồng thời đạt tỷ lệ tiếp nhận 100% khi phân hệ Tài chính gián đoạn "
-    "hoặc xử lý chậm 3.500 ms. Bên cạnh đó, thực nghiệm cũng định lượng khách quan các đánh đổi bắt buộc của kiến trúc hàng đợi: hiện tượng trùng lặp hóa đơn "
-    "theo ngữ nghĩa At-least-once khi consumer gặp sự cố trước bước ACK (được triệt tiêu hoàn toàn bằng bảng khóa processed_requests nguyên tử), "
+    "Kết quả thực nghiệm chứng minh tích hợp bất đồng bộ rút ngắn thời gian phản hồi API (trung vị P50) gấp ~72 lần ở tải cơ sở "
+    "(4,31 ms so với 310,41 ms, độ trễ Finance 300 ms) và giữ độ trễ phản hồi P95 dưới tải đột biến 150 yêu cầu đồng thời chỉ 249,81 ms "
+    "(P50 229,34 ms) — nhanh hơn 1,96 lần so với REST không retry (488,63 ms) và 4,90 lần so với REST bật sync_retry 2 lần (1.223,38 ms). "
+    "Khi phân hệ Tài chính ngừng hoạt động (Kịch bản 2), REST thất bại 10/10 trong pha downtime trong khi RabbitMQ tiếp nhận và tự động xử lý hoàn tất 10/10 (100%); "
+    "khi khởi động lại RabbitMQ ~20,6 giây (Kịch bản 3), cấu hình bền vững bảo toàn nguyên vẹn 10/10 thông điệp. "
+    "Bên cạnh đó, thực nghiệm cũng định lượng khách quan các đánh đổi bắt buộc của kiến trúc hàng đợi: hiện tượng tạo 2 hóa đơn trùng theo ngữ nghĩa At-least-once "
+    "khi consumer gặp sự cố trước bước ACK (triệt tiêu hoàn toàn bằng bảng khóa processed_requests nguyên tử với chi phí dưới 1 ms), "
     "cách ly Poison Message qua Dead Letter Queue (tuition.dlq), và rủi ro điểm lỗi đơn (SPOF) khi chính RabbitMQ ngừng hoạt động "
-    "(Async trả 503 PUBLISH_FAILED trong khi Sync vẫn hoàn tất 200 OK sau 325,75 ms). Từ đó, báo cáo đề xuất Ma trận quyết định lựa chọn kiến trúc "
+    "(5/5 Async trả 503 PUBLISH_FAILED trong khi 2/2 Sync vẫn hoàn tất 200 OK sau 325,75 ms). Từ đó, báo cáo đề xuất Ma trận quyết định lựa chọn kiến trúc "
     "(Sync, Async, Hybrid) cùng lộ trình nâng cấp Production với Transactional Outbox Pattern và Quorum Queues."
 )
 
@@ -105,8 +108,8 @@ UNIFIED_IEEE_BIBLIOGRAPHY = """# DANH MỤC TÀI LIỆU THAM KHẢO (CHUẨN IEE
 - `[8]` RabbitMQ Official Documentation, *Quorum Queues: Raft-based Replication, Delivery Guarantees and Performance Characteristics*. [Online]. Available: https://www.rabbitmq.com/docs/quorum-queues
 - `[9]` PostgreSQL Global Development Group, *PostgreSQL 16 Documentation: Concurrency Control (MVCC), Date/Time Types (TIMESTAMPTZ) & INSERT ON CONFLICT*. [Online]. Available: https://www.postgresql.org/docs/16/
 - `[10]` Cloud Native Computing Foundation (CNCF), *OpenTelemetry Specification: Context Propagation & Distributed Tracing for Messaging Systems*. [Online]. Available: https://opentelemetry.io/docs/specs/otel/
-- `[11]` S. Ramírez, *FastAPI Official Documentation: Async SQL Databases, Lifespan Events & OpenAPI 3.1 Generation*. [Online]. Available: https://fastapi.tiangolo.com/
-- `[12]` Redis Ltd., *Redis Documentation: SET with NX/EX Options and Distributed Locks*. [Online]. Available: https://redis.io/docs/latest/commands/set/
+- `[11]` Redis Ltd., *Redis Documentation: SET with NX/EX Options and Distributed Locks*. [Online]. Available: https://redis.io/docs/latest/commands/set/
+- `[12]` S. Ramírez, *FastAPI Official Documentation: Async SQL Databases, Lifespan Events & OpenAPI 3.1 Generation*. [Online]. Available: https://fastapi.tiangolo.com/
 """
 
 
@@ -176,12 +179,6 @@ def _harmonize_chapters() -> str:
 
     # Editorial harmonization for Chapter 3
     c3 = c3.replace("(`backoff = 0.2s`)", "(`backoff = 0.15s`)")
-    # (removed) the chapter now really has five chốt chặn; the old rule that
-    # rewrote "Năm" -> "Bốn" made the heading disagree with the numbered list.
-    c3 = c3.replace(
-        "qua công cụ [`scripts/export_openapi.py`](../../scripts/export_openapi.py).",
-        "qua công cụ [`scripts/export_openapi.py`](../../scripts/export_openapi.py) `[11]`.",
-    )
     c3 = c3.replace("tại [`processing.py`](../../finance-service/app/processing.py) `[6]`:", "tại [`processing.py`](../../finance-service/app/processing.py) `[9]`:")
     c3 = c3.replace(
         "Xóa sạch 3 hàng đợi RabbitMQ trước (chờ `0.2s`) rồi `TRUNCATE ... RESTART IDENTITY` cả 2 CSDL (có lớp bảo vệ `X-Monitor-Token` hoặc chỉ nhận `Host`/`Origin` cục bộ); xuất CSV UTF-8 có khử *CSV Formula Injection*",
@@ -209,7 +206,7 @@ def _harmonize_chapters() -> str:
     )
     c5 = c5.replace(
         "**Kết luận:** Redis `SET NX` nhanh hơn",
-        "**Kết luận:** Redis `SET NX` `[12]` nhanh hơn",
+        "**Kết luận:** Redis `SET NX` `[11]` nhanh hơn",
     )
 
     # Editorial harmonization for Appendix B CLI arguments
@@ -273,7 +270,15 @@ def _resolve_image_to_png(rel_path: str, tmp_dir: Path) -> Path | None:
     if img_path.suffix.lower() == ".svg":
         out_png = tmp_dir / (img_path.stem + "_300dpi.png")
         if not out_png.exists():
-            doc = fitz.open(str(img_path))
+            src_svg = img_path
+            if img_path.name == "scenario8_publish_failed_log.svg":
+                # Shrink monospace log font-size in a temp copy so duration_ms is never clipped on right edge
+                svg_txt = img_path.read_text(encoding="utf-8")
+                svg_txt = svg_txt.replace('font-size="12.2"', 'font-size="9.5"')
+                tmp_svg = tmp_dir / img_path.name
+                tmp_svg.write_text(svg_txt, encoding="utf-8")
+                src_svg = tmp_svg
+            doc = fitz.open(str(src_svg))
             pix = doc[0].get_pixmap(dpi=300, alpha=False)
             pix.save(str(out_png))
             doc.close()
@@ -342,8 +347,8 @@ def _parse_blocks(md_text: str) -> list[tuple[str, object]]:
             blocks.append(("image", (alt, rel_path, caption)))
             continue
 
-        # Markdown Table
-        if stripped.startswith("|") and i + 1 < n and re.match(r"^\|\s*:?-{2,}", lines[i + 1].strip()):
+        # Markdown Table (accept single-dash centered columns like | :-: | as well as multi-dash)
+        if stripped.startswith("|") and i + 1 < n and re.match(r"^\|\s*:?-+:?\s*\|", lines[i + 1].strip()):
             tbl_rows: list[list[str]] = []
             headers = [
                 _clean_latex_inline(_strip_md_links(c.strip()))
@@ -457,7 +462,15 @@ def _iter_inline_tokens(text: str) -> list[tuple[str, str]]:
             if sub_pos < len(inner):
                 out.append(("bold", inner[sub_pos:]))
         else:
-            out.append(("italic", tok[1:-1]))
+            inner = tok[1:-1]
+            sub_pos = 0
+            for sm in re.finditer(r"`[^`]+`", inner):
+                if sm.start() > sub_pos:
+                    out.append(("italic", inner[sub_pos : sm.start()]))
+                out.append(("code", sm.group(0)[1:-1]))
+                sub_pos = sm.end()
+            if sub_pos < len(inner):
+                out.append(("italic", inner[sub_pos:]))
         pos = m.end()
     if pos < len(text):
         out.append(("plain", text[pos:]))
@@ -506,7 +519,7 @@ def _add_docx_runs(para, text: str, *, base_size_pt: float = 11.0, base_color: R
         if kind == "code":
             run.font.name = "Consolas"
             run.font.size = Pt(max(8.5, base_size_pt - 1.0))
-            run.font.color.rgb = RGBColor(0x0F, 0x17, 0x2A)
+            run.font.color.rgb = base_color or RGBColor(0x0F, 0x17, 0x2A)
             if force_bold:
                 run.bold = True
         else:
@@ -536,12 +549,6 @@ def _add_word_toc_field(doc: DocxDocument) -> None:
     run._r.append(fld_begin)
     run._r.append(instr)
     run._r.append(fld_sep)
-    hint_run = p.add_run(
-        "(Mở trong Microsoft Word → nhấn Ctrl+A rồi F9 để cập nhật số trang tự động; danh mục đầy đủ các chương mục được liệt kê ngay bên dưới)"
-    )
-    hint_run.italic = True
-    hint_run.font.size = Pt(9.5)
-    hint_run.font.color.rgb = RGBColor(0x64, 0x74, 0x8B)
     end_run = p.add_run()
     end_run._r.append(fld_end)
 
@@ -835,6 +842,7 @@ def build_docx(blocks: list[tuple[str, object]], tmp_dir: Path) -> None:
                     f"</w:tcBorders>"
                 )
             )
+            qtbl.rows[0]._tr.get_or_add_trPr().append(parse_xml(f'<w:cantSplit {nsdecls("w")}/>'))
             qp = cell.paragraphs[0]
             qp.paragraph_format.space_after = Pt(0)
             qp.paragraph_format.line_spacing = 1.18
@@ -868,7 +876,7 @@ def build_docx(blocks: list[tuple[str, object]], tmp_dir: Path) -> None:
             col_weights = []
             for c_idx in range(n_cols):
                 max_len = max(len(r[c_idx]) for r in rows_data)
-                col_weights.append(max(6.0, min(float(max_len), 52.0)))
+                col_weights.append(max(10.0, min(float(max_len), 52.0)))
             total_w = sum(col_weights)
             col_cm = [max_content_width_cm * (w / total_w) for w in col_weights]
 
@@ -963,12 +971,12 @@ def _register_pdf_fonts() -> None:
     )
 
 
-def _to_rl_markup(text: str) -> str:
+def _to_rl_markup(text: str, *, code_color: str = "#0f172a") -> str:
     parts: list[str] = []
     for kind, val in _iter_inline_tokens(text):
         esc_val = html.escape(val)
         if kind == "code":
-            parts.append(f'<font name="ConsolasVN" color="#0f172a">{esc_val}</font>')
+            parts.append(f'<font name="ConsolasVN" color="{code_color}">{esc_val}</font>')
         elif kind == "bold":
             parts.append(f"<b>{esc_val}</b>")
         elif kind == "italic":
@@ -1361,14 +1369,15 @@ def build_pdf(blocks: list[tuple[str, object]], tmp_dir: Path) -> int:
             col_weights = []
             for c_idx in range(n_cols):
                 max_len = max(len(r[c_idx]) for r in rows_data)
-                col_weights.append(max(5.5, min(float(max_len), 48.0)))
+                col_weights.append(max(9.0, min(float(max_len), 48.0)))
             tot_w = sum(col_weights)
             col_widths = [usable_w * (w / tot_w) for w in col_weights]
 
             rl_rows = []
             for r_idx, r_vals in enumerate(rows_data):
                 st_cell = th_st if r_idx == 0 else td_st
-                rl_rows.append([RLParagraph(_to_rl_markup(v), st_cell) for v in r_vals])
+                c_col = "#ffffff" if r_idx == 0 else "#0f172a"
+                rl_rows.append([RLParagraph(_to_rl_markup(v, code_color=c_col), st_cell) for v in r_vals])
 
             t = RLTable(rl_rows, colWidths=col_widths, repeatRows=1)
             cmds = [
