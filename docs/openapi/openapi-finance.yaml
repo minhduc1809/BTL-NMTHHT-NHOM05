@@ -8,6 +8,13 @@ paths:
       tags:
       - health
       summary: Health
+      description: 'Ping finance_db before reporting healthy, so Docker marks the
+        container unhealthy.
+
+
+        Mirrors academic-service /health: a hard-coded 200 would let the Compose healthcheck
+
+        (and the Dashboard LED) report healthy while PostgreSQL is unreachable.'
       operationId: health_health_get
       responses:
         '200':
