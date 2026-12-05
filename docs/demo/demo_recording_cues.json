@@ -1,0 +1,79 @@
+[
+  {
+    "index": 1,
+    "name": "S1 mở đầu",
+    "start_s": 0.0,
+    "end_s": 12.0,
+    "caption": "6 container healthy · Academic ↔ Finance tách biệt"
+  },
+  {
+    "index": 2,
+    "name": "S2 Sync",
+    "start_s": 12.0,
+    "end_s": 34.0,
+    "caption": "SYNC 200 COMPLETED · API ≈ 310 ms · Queue Wait = 0"
+  },
+  {
+    "index": 3,
+    "name": "S3 Async",
+    "start_s": 34.0,
+    "end_s": 56.0,
+    "caption": "ASYNC 202 QUEUED · API ≈ 5 ms · xử lý ở hậu trường"
+  },
+  {
+    "index": 4,
+    "name": "S4 Batch 20",
+    "start_s": 56.0,
+    "end_s": 86.0,
+    "caption": "Batch 20 Async · Queue Wait tăng vì prefetch = 1"
+  },
+  {
+    "index": 5,
+    "name": "S5 Finance sập",
+    "start_s": 86.0,
+    "end_s": 116.0,
+    "caption": "Finance tắt → đèn đỏ · SYNC 504 TIMEOUT sau 3 s"
+  },
+  {
+    "index": 6,
+    "name": "S6 Async khi sập",
+    "start_s": 116.0,
+    "end_s": 142.0,
+    "caption": "ASYNC vẫn 202 · tuition.queue Ready = 10"
+  },
+  {
+    "index": 7,
+    "name": "S7 Khôi phục",
+    "start_s": 142.0,
+    "end_s": 176.0,
+    "caption": "Bật lại Finance · 10/10 hóa đơn tự hoàn tất"
+  },
+  {
+    "index": 8,
+    "name": "S8 Poison → DLQ",
+    "start_s": 176.0,
+    "end_s": 204.0,
+    "caption": "2 poison → tuition.dlq Ready = 2 · retry = 0"
+  },
+  {
+    "index": 9,
+    "name": "S9 Lặp (Idem OFF)",
+    "start_s": 204.0,
+    "end_s": 238.0,
+    "caption": "Idempotency OFF: +2 hóa đơn cho cùng request_id · Crash: 1"
+  },
+  {
+    "index": 10,
+    "name": "S10 Idem ON",
+    "start_s": 238.0,
+    "end_s": 272.0,
+    "caption": "Idempotency ON: +1 hóa đơn · Chặn lặp (DUPLICATE_SKIPPED): 1"
+  },
+  {
+    "index": 11,
+    "name": "S11 Chốt",
+    "start_s": 272.0,
+    "end_s": 286.0,
+    "caption": "549 giao dịch · 8 kịch bản · khuyến nghị kiến trúc lai"
+  }
+]
