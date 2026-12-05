@@ -148,4 +148,47 @@ curl -s -X POST localhost:8001/monitor/reset | head -c 300
 | Dashboard đứng (không polling) | Bấm công tắc **Auto-poll 1s** hai lần; nếu vẫn đứng, `F5` rồi quay lại cảnh đó |
 | Quên tắt Crash sau S10 | Tắt ngay và **quay lại S11**, đừng cắt sang cảnh khác khi công tắc còn bật |
 
+---
+
+## 9. Kết quả quay thực tế (đã hoàn thành)
+
+Video đã được quay **tự động** bằng [`scripts/demo/record_demo.py`](../../scripts/demo/record_demo.py): script bật `ffmpeg` ghi màn hình, tự gọi API + `docker stop/start` theo đúng 11 cảnh dưới đây, rồi burn phụ đề và xuất file cuối.
+
+| Thông số | Giá trị thực tế |
+| :--- | :--- |
+| File | [`demo_backup.mp4`](./demo_backup.mp4) |
+| Độ phân giải / fps | **1920×1080 / 30 fps**, H.264 `yuv420p` |
+| Thời lượng | **4 phút 48 giây** (286 s) |
+| Dung lượng | **6,9 MB** |
+| Phụ đề | **Có** (burn sẵn, tiếng Việt) + file rời [`demo_captions.srt`](./demo_captions.srt) |
+| Mốc sự kiện | [`demo_recording_cues.json`](./demo_recording_cues.json) — 11 cue kèm `start_s`/`end_s` |
+
+| Cảnh | Bắt đầu | Nội dung trên màn hình |
+| :--- | :---: | :--- |
+| S1 | `0:00` | 6 container healthy, 3 đèn xanh, `Consumer = 1` |
+| S2 | `0:12` | `SYNC 200 COMPLETED`, API ≈ 310 ms, Queue Wait = 0 |
+| S3 | `0:34` | `ASYNC 202 QUEUED`, API ≈ 5 ms |
+| S4 | `0:56` | Batch 20 Async, `Queue Wait` tăng dần |
+| S5 | `1:26` | `docker compose stop finance-*` → Finance **OFFLINE**, banner fallback, Sync `504` |
+| S6 | `1:56` | 10 Async vẫn `202`, `tuition.queue Ready = 10` |
+| S7 | `2:22` | Bật lại Finance → 10/10 `PROCESSED` |
+| S8 | `2:56` | 2 poison → `tuition.dlq Ready = 2`, 5 tin hợp lệ `PROCESSED` |
+| S9 | `3:24` | Crash-Before-ACK + Idempotency OFF → **+2 hóa đơn**, `Crash: 1` |
+| S10 | `3:58` | Idempotency ON → `DUPLICATE_SKIPPED`, `Chặn lặp: 1` |
+| S11 | `4:32` | Chốt: 549 giao dịch · 8 kịch bản |
+
+**Cách quay lại khi cần** (video không có tiếng nói — thuyết minh trực tiếp khi chiếu):
+
+```bash
+# 1) Bật Docker + stack + Dashboard
+docker compose up -d --build
+start chrome --app=http://localhost:8001 --start-maximized
+
+# 2) Quay tự động (~5 phút, không chạm máy)
+python scripts/demo/record_demo.py            # ghi đè demo_backup.mp4
+python scripts/demo/record_demo.py --from-scene 5   # chỉ quay lại từ cảnh 5
+```
+
+> Lưu ý kỹ thuật: `gdigrab` phải khai báo `-video_size` đúng **độ phân giải vật lý** (máy này 2880×1800, Windows báo logic 2560×1440). Nếu bỏ tham số này, ffmpeg cắt mất một dải màn hình và video ra 1920×636 — script đã xử lý bằng `crop` + `scale` về đúng 1080p.
+
 > Nếu một cảnh không thể quay đẹp sau **2 lần thử**: dùng **B-roll** (mục 4) với caption tương ứng thay vì tiếp tục thử — mục tiêu là có video hoàn chỉnh, không phải cảnh hoàn hảo.
