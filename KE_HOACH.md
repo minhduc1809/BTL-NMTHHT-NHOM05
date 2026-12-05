@@ -21,11 +21,11 @@
 
 | Người phụ trách | Vai trò chính | Số đầu việc phụ trách | Số việc hỗ trợ / Review | Số việc ưu tiên Cao | Hoàn thành | Tỷ lệ |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| **Linh** | System Architect & Academic Service | 18 | 23 | 12 | 16 | 88,9% |
+| **Linh** | System Architect & Academic Service | 18 | 23 | 12 | 17 | 94,4% |
 | **Phúc** | Middleware RabbitMQ & Finance Service | 18 | 17 | 16 | 16 | 88,9% |
 | **Đức** | Dashboard, QA Testing, Benchmark & Báo cáo | 18 | 12 | 15 | 16 | 88,9% |
 | **Cả nhóm** | Đầu việc chung & Phối hợp nhóm | 4 | 6 | 4 | 1 | 25,0% |
-| **Tổng cộng** | **Toàn bộ dự án** | **58** | **58** | **47** | **49** | **84,5%** |
+| **Tổng cộng** | **Toàn bộ dự án** | **58** | **58** | **47** | **50** | **86,2%** |
 
 ### 1.3. Thống kê Tiến độ theo Giai đoạn Dự án
 
@@ -35,9 +35,9 @@
 | **Giai đoạn 2:** Hạ tầng & Môi trường | 7 | 0 | 0 | 0 | 7 | 100,0% |
 | **Giai đoạn 3:** Lập trình tích hợp | 15 | 0 | 0 | 0 | 15 | 100,0% |
 | **Giai đoạn 4:** Dashboard & Thực nghiệm | 13 | 1 | 0 | 0 | 12 | 92,3% |
-| **Giai đoạn 5:** Báo cáo học thuật | 7 | 2 | 0 | 0 | 5 | 71,4% |
+| **Giai đoạn 5:** Báo cáo học thuật | 7 | 1 | 0 | 0 | 6 | 85,7% |
 | **Giai đoạn 6:** Slide & Bảo vệ | 6 | 6 | 0 | 0 | 0 | 0,0% |
-| **Tổng cộng** | **58** | **9** | **0** | **0** | **49** | **84,5%** |
+| **Tổng cộng** | **58** | **8** | **0** | **0** | **50** | **86,2%** |
 
 ---
 
@@ -125,7 +125,7 @@
 | [x] | `G5-03` | Viết Chương 4: Kết quả thực nghiệm & Đánh giá 8 kịch bản | Tổng hợp kết quả 8 kịch bản test, bảng số liệu đo 4 chỉ số thời gian/độ trễ, 5 biểu đồ và ảnh chụp thực tế từ Dashboard & RabbitMQ UI | Đức | Phúc | Nhờ AI hỗ trợ diễn giải sâu ý nghĩa số liệu từ các file CSV | Chương 4 hoàn chỉnh giàu bằng chứng định lượng | Cao |
 | [x] | `G5-04` | Viết Chương 5: Thảo luận chuyên sâu (Xử lý lặp, Outbox & Trade-offs) | Phân tích sâu At-least-once delivery, Idempotency, Dual-Write & Transactional Outbox Pattern (từ Kịch bản 8), Quorum Queues, và bảng so sánh đánh đổi 8 tiêu chí Sync vs Async | Phúc | Đức | Dùng AI phản biện lại lập luận để nâng độ sâu học thuật | Chương 5 sắc bén, giải quyết vượt mức yêu cầu đề | Cao |
 | [x] | `G5-05` | Viết Chương 6: Kết luận, Khuyến nghị & Tài liệu tham khảo | Tổng kết bài học chọn REST vs RabbitMQ theo ngữ cảnh thực tế, hướng mở rộng (Quorum Queue, OpenTelemetry), trích dẫn chuẩn IEEE/APA | Linh | Đức | Dùng AI chuẩn hóa danh mục tài liệu tham khảo IEEE/APA | Chương 6 + Danh mục tài liệu tham khảo | Trung bình |
-| [ ] | `G5-06` | Bổ sung Phụ lục kỹ thuật & Ma trận đối chiếu yêu cầu đề | Lập bảng đối chiếu từng yêu cầu của Chủ đề 06 với minh chứng trong code & báo cáo + hướng dẫn tái lập toàn bộ 8 kịch bản thực nghiệm | Linh | Đức | Dùng AI rà soát đối chiếu 1-1 với đề bài giảng viên | Phụ lục A & B hoàn chỉnh cuối báo cáo | Trung bình |
+| [x] | `G5-06` | Bổ sung Phụ lục kỹ thuật & Ma trận đối chiếu yêu cầu đề | Lập bảng đối chiếu từng yêu cầu của Chủ đề 06 với minh chứng trong code & báo cáo + hướng dẫn tái lập toàn bộ 8 kịch bản thực nghiệm | Linh | Đức | Dùng AI rà soát đối chiếu 1-1 với đề bài giảng viên | Phụ lục A & B hoàn chỉnh cuối báo cáo | Trung bình |
 | [ ] | `G5-07` | Biên tập, căn chỉnh định dạng & xuất PDF báo cáo hoàn chỉnh | Tạo mục lục tự động, đánh số hình/bảng, kiểm tra chính tả, đảm bảo mọi nhận định đều gắn con số đo thực tế không chung chung | Đức | Cả nhóm | Dùng AI kiểm tra lỗi chính tả và tính nhất quán thuật ngữ | File báo cáo hoàn chỉnh (`.docx` & `.pdf`) | Cao |
 
 ---
