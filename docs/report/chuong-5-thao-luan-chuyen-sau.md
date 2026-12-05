@@ -59,7 +59,7 @@ Consumer nhận message  →  BEGIN  →  INSERT invoice  →  COMMIT  →  [S�
 
 Để Broker và CSDL cùng cam kết trong một giao dịch nguyên tử, cần giao thức **2PC/XA**: Broker phải giữ khóa tài nguyên cho tới khi CSDL xác nhận. Hệ quả là (i) giảm mạnh thông lượng vì mọi message đều phải qua pha *prepare* và *commit* phân tán; (ii) tăng thời gian giữ khóa, dễ tạo deadlock giữa nhiều consumer; (iii) phụ thuộc vào việc **cả** Broker **và** driver CSDL hỗ trợ XA — điều mà `aio-pika` + `asyncpg` không cung cấp.
 
-Kleppmann gọi đây là *"exactly-once delivery is a lie"* `[2]`: chỉ có thể đạt **exactly-once processing** (xử lý đúng một lần về mặt hiệu ứng), bằng cách kết hợp giao lại tự do với **thao tác lũy đẳng**. Đồ án chọn đúng con đường này.
+Kleppmann gọi đây là *"exactly-once delivery is a lie"* `[2]`: 2PC/XA tốn khóa phân tán và không phải Broker/DB nào cũng hỗ trợ `[6]`. chỉ có thể đạt **exactly-once processing** (xử lý đúng một lần về mặt hiệu ứng), bằng cách kết hợp giao lại tự do với **thao tác lũy đẳng**. Đồ án chọn đúng con đường này.
 
 ---
 
@@ -67,7 +67,7 @@ Kleppmann gọi đây là *"exactly-once delivery is a lie"* `[2]`: chỉ có th
 
 ### 5.2.1. Phương án đã chọn — khóa trong PostgreSQL, cùng transaction với nghiệp vụ
 
-Bảng `processed_requests` với `request_id` là khóa chính, được chèn **trong cùng transaction** với `tuition_invoices`:
+Bảng `processed_requests` với `request_id` là khóa chính, được chèn **trong cùng transaction** với `tuition_invoices` — hiện thực hoá *idempotent receiver* `[7]` bằng upsert của PostgreSQL `[9]`:
 
 ```sql
 BEGIN;
@@ -106,7 +106,7 @@ Ba tính chất quan trọng của phương án này:
 | Chi phí vận hành | Không thêm hạ tầng | **+1 hệ thống** (Redis, HA, backup) | Không | Không |
 | Phù hợp làm khóa chống lặp DLQ replay | ✅ Nếu giữ nguyên `request_id` | ⚠️ Cần đồng bộ TTL với thời gian replay | ❌ | ❌ |
 
-**Kết luận:** Redis `SET NX` nhanh hơn nhưng **không nguyên tử với nghiệp vụ**, nên chỉ phù hợp làm lớp giảm tải phía trước, không phải lớp bảo đảm cuối cùng. Với quy mô đồ án (`prefetch=1`, hàng trăm giao dịch), PostgreSQL là lựa chọn đúng: chậm hơn `~5 ms` nhưng đúng đắn tuyệt đối.
+**Kết luận:** Redis `SET NX` `[11]` nhanh hơn nhưng **không nguyên tử với nghiệp vụ**, nên chỉ phù hợp làm lớp giảm tải phía trước, không phải lớp bảo đảm cuối cùng. Với quy mô đồ án (`prefetch=1`, hàng trăm giao dịch), PostgreSQL là lựa chọn đúng: chậm hơn `~5 ms` nhưng đúng đắn tuyệt đối.
 
 ### 5.2.4. Giới hạn cần nêu trung thực
 
@@ -123,7 +123,7 @@ Luồng Async hiện tại của `academic-service` gồm ba bước trên **hai
 | Bước | Thao tác | Hệ thống | Thời điểm đo được |
 | :--- | :--- | :--- | :--- |
 | **A** | `INSERT INTO tuition_requests (status='PENDING')` | `academic-db` | trước khi publish |
-| **B** | `exchange.publish(..., mandatory=True)` + chờ **Publisher Confirm** | `rabbitmq` | `~5,2–6,5 ms` khi Broker sống; **`1004,96 ms` rồi thất bại** khi Broker sập |
+| **B** | `exchange.publish(..., mandatory=True)` + chờ **Publisher Confirm** | `rabbitmq` | Tổng bước A+B khi Broker sống: `~4,3–17,0 ms` tuỳ kịch bản (Kịch bản 1: `4,31–5,95 ms`; Kịch bản 2: `5,2–6,5 ms`; Kịch bản 8: `12,0–17,0 ms`); khi Broker sập: **`1004,96 ms` rồi thất bại** (Kịch bản 8) |
 | **C** | `UPDATE tuition_requests SET status='QUEUED'` | `academic-db` | sau khi có confirm |
 
 Vì PostgreSQL và RabbitMQ không chia sẻ một giao dịch 2PC, tồn tại hai cửa sổ hỏng:
@@ -185,13 +185,13 @@ FOR UPDATE SKIP LOCKED;
 
 ### 5.4.1. Điều Kịch bản 3 đã chứng minh — và điều nó chưa chứng minh
 
-Kịch bản 3 (`G4-06`) chứng minh **bền vững qua khởi động lại tiến trình**: 10 thông điệp ở trạng thái `Ready` vẫn còn nguyên `10 → 10` sau `docker restart rabbitmq` (`~20,6 s`), nhờ ba lớp: `hostname: rabbitmq` cố định (Mnesia không sinh node mới), named volume `rabbitmq_data`, và `durable queue` + `delivery_mode=2`. Sau khi consumer kết nối lại, toàn bộ được xử lý với `queue_wait = 24,3–26,9 s`.
+Kịch bản 3 (`G4-06`) chứng minh **bền vững qua khởi động lại tiến trình**: 10 thông điệp ở trạng thái `Ready` vẫn còn nguyên `10 → 10` sau `docker restart rabbitmq` (`~20,6 s`), nhờ ba lớp: `hostname: rabbitmq` cố định (Mnesia không sinh node mới), named volume `rabbitmq_data`, và `durable queue` + `delivery_mode=2` `[4]`. Sau khi consumer kết nối lại, toàn bộ được xử lý với `queue_wait = 24,3–26,9 s`.
 
 Nhưng phép đo này **không chứng minh** khả năng chịu lỗi **phần cứng**: chỉ có **một** node và **một** volume. Nếu ổ đĩa chứa `rabbitmq_data` hỏng, hoặc container bị xóa kèm volume (`docker compose down -v`), 10 thông điệp đó mất vĩnh viễn. *Durable* nghĩa là "sống qua restart", không phải "sống qua mất đĩa".
 
 ### 5.4.2. Quorum Queue — bền vững thật sự cần đồng thuận
 
-Quorum Queue (RabbitMQ 3.8+, mặc định từ 3.13/4.0) `[4]` thay mô hình mirror cổ điển bằng **Raft consensus**: mỗi queue là một log được replicate trên **đa số** node, và một publish chỉ được coi là thành công khi **đa số** node đã ghi nhận.
+Quorum Queue (RabbitMQ 3.8+, mặc định từ 3.13/4.0) `[8]` thay mô hình mirror cổ điển bằng **Raft consensus**: mỗi queue là một log được replicate trên **đa số** node, và một publish chỉ được coi là thành công khi **đa số** node đã ghi nhận.
 
 | Tiêu chí | Classic queue durable (hiện tại) | **Quorum queue** |
 | :--- | :--- | :--- |
@@ -217,7 +217,7 @@ Quorum Queue (RabbitMQ 3.8+, mặc định từ 3.13/4.0) `[4]` thay mô hình m
 
 ### 5.5.1. Một consumer, `prefetch = 1` — đúng cho demo, không đủ cho tải thật
 
-Ở Kịch bản 4, 150 request Async được chấp nhận trong `197,30 ms` (P50) nhưng `queue_wait` lên tới `47,86 s` (max) vì chỉ có **một** consumer xử lý `~301 ms/tin`. Đây là hành vi **đúng theo thiết kế** (đo được *Load Leveling*), nhưng cũng là **giới hạn năng lực tiêu thụ**. Giải pháp là mở rộng ngang consumer — và chính đây là lúc khóa lũy đẳng trong PostgreSQL (mục 5.2.1) phát huy tác dụng: nhiều consumer chạy song song vẫn an toàn vì `ON CONFLICT` phân xử ở tầng CSDL, không cần thêm cơ chế phân tán nào.
+Ở Kịch bản 4, 150 request Async được chấp nhận trong `229,34 ms` (P50; trung bình `197,30 ms`) nhưng `queue_wait` lên tới `47,86 s` (max) vì chỉ có **một** consumer xử lý `~301 ms/tin`. Đây là hành vi **đúng theo thiết kế** (đo được *Load Leveling* `[1]`), nhưng cũng là **giới hạn năng lực tiêu thụ**. Giải pháp là mở rộng ngang consumer — và chính đây là lúc khóa lũy đẳng trong PostgreSQL (mục 5.2.1) phát huy tác dụng: nhiều consumer chạy song song vẫn an toàn vì `ON CONFLICT` phân xử ở tầng CSDL, không cần thêm cơ chế phân tán nào.
 
 ### 5.5.2. Sai số đồng hồ ảo hóa — bài học về đo lường
 
@@ -225,7 +225,7 @@ Kịch bản 1 và 4 ghi nhận bước nhảy đồng hồ tường `±5,56 s` 
 
 ### 5.5.3. Chưa có observability thực sự
 
-Hiện tại chẩn đoán dựa trên JSON log + truy vấn CSDL với `request_id`. Thiếu: **distributed tracing** (OpenTelemetry) để thấy một `request_id` đi qua Academic → RabbitMQ → Consumer → DB dưới dạng span; thiếu metric time-series (Prometheus) cho `queue_wait` p95, `dlq_depth`, `outbox_lag`; thiếu alert. Đây là hướng mở rộng tự nhiên và cần thiết trước khi chạy thật.
+Hiện tại chẩn đoán dựa trên JSON log + truy vấn CSDL với `request_id`. Thiếu: **distributed tracing** (OpenTelemetry `[10]`) để thấy một `request_id` đi qua Academic → RabbitMQ → Consumer → DB dưới dạng span; thiếu metric time-series (Prometheus) cho `queue_wait` p95, `dlq_depth`, `outbox_lag`; thiếu alert. Đây là hướng mở rộng tự nhiên và cần thiết trước khi chạy thật.
 
 ### 5.5.4. DLQ chỉ "chứa" chứ chưa "chữa"
 
@@ -241,7 +241,7 @@ Lưu ý quyền: để đọc/tiêu thụ tin trong `tuition.dlq`, user `tuition
 
 ## 5.6. Bảng đánh đổi 8 tiêu chí: Đồng bộ (REST) và Bất đồng bộ (RabbitMQ)
 
-Bảng dưới đây là **kết luận định lượng** của Chương 4, diễn giải thành tiêu chí ra quyết định. Mọi con số đều trích từ 8 kịch bản thực nghiệm.
+Bảng dưới đây là **kết luận định lượng** của Chương 4, diễn giải thành tiêu chí ra quyết định. Mọi con số đều trích từ 8 kịch bản thực nghiệm. Cách phân biệt hai kênh theo mô hình *Request–Response* và *Message-Oriented* bám theo Fielding `[5]` và Hohpe–Woolf `[1]`.
 
 | # | Tiêu chí | Tích hợp **Đồng bộ (REST)** | Tích hợp **Bất đồng bộ (RabbitMQ)** | Số liệu chứng minh |
 | :-: | :--- | :--- | :--- | :--- |
@@ -276,13 +276,18 @@ Chương 6 sẽ tổng kết toàn bộ đồ án, đúc kết bài học chọn
 
 ---
 
-## Tài liệu tham khảo (Chương 5 — Chuẩn IEEE)
+## Tài liệu tham khảo (Chương 5 — dùng chung mã số với Danh mục Toàn báo cáo ở Chương 6)
+
+> Danh mục dưới đây đồng bộ 1–1 với **Danh mục Tài liệu tham khảo Toàn báo cáo** ở Chương 6; `[11]` (Redis) được bổ sung tại đây và đã thêm vào Chương 6 để hai danh mục không lệch mã số.
 
 - `[1]` G. Hohpe and B. Woolf, *Enterprise Integration Patterns: Designing, Building, and Deploying Messaging Solutions*. Boston, MA, USA: Addison-Wesley Professional, 2003.
 - `[2]` M. Kleppmann, *Designing Data-Intensive Applications: The Big Ideas Behind Reliable, Scalable, and Maintainable Systems* (Ch. 8: *The Trouble with Distributed Systems*; Ch. 11: *Stream Processing — Exactly-once semantics*). Sebastopol, CA, USA: O'Reilly Media, 2017.
 - `[3]` C. Richardson, *Microservices Patterns: With examples in Java* (Ch. 3: *Transactional Outbox*, *Idempotent Consumer*). Shelter Island, NY, USA: Manning Publications, 2018.
-- `[4]` RabbitMQ Official Documentation, *Quorum Queues: Raft-based replication, delivery guarantees and performance characteristics*. [Online]. Available: https://www.rabbitmq.com/docs/quorum-queues
-- `[5]` RabbitMQ Official Documentation, *Reliability Guide: Publisher Confirms, Consumer Acknowledgements, Dead Letter Exchanges and Persistence*. [Online]. Available: https://www.rabbitmq.com/docs/reliability
-- `[6]` PostgreSQL Global Development Group, *PostgreSQL Documentation: INSERT … ON CONFLICT (Upsert) and Transaction Isolation*. [Online]. Available: https://www.postgresql.org/docs/current/sql-insert.html
-- `[7]` P. A. Bernstein and E. Newcomer, *Principles of Transaction Processing*, 2nd ed. Burlington, MA, USA: Morgan Kaufmann, 2009.
-- `[8]` Redis Ltd., *Redis Documentation: SET with NX/EX options and Distributed Locks*. [Online]. Available: https://redis.io/docs/latest/commands/set/
+- `[4]` RabbitMQ Official Documentation, *Reliability Guide: Publisher Confirms, Consumer Acknowledgements, Dead Letter Exchanges and Persistence*. [Online]. Available: https://www.rabbitmq.com/docs/reliability
+- `[5]` R. T. Fielding, *Architectural Styles and the Design of Network-based Software Architectures*, Ph.D. dissertation, Dept. Inf. Comput. Sci., Univ. of California, Irvine, CA, USA, 2000.
+- `[6]` P. A. Bernstein and E. Newcomer, *Principles of Transaction Processing*, 2nd ed. Burlington, MA, USA: Morgan Kaufmann, 2009.
+- `[7]` P. Helland, "Idempotence Is Not a Medical Condition," *ACM Queue*, vol. 10, no. 4, pp. 30–46, Apr. 2012.
+- `[8]` RabbitMQ Official Documentation, *Quorum Queues: Raft-based replication, delivery guarantees and performance characteristics*. [Online]. Available: https://www.rabbitmq.com/docs/quorum-queues
+- `[9]` PostgreSQL Global Development Group, *PostgreSQL Documentation: INSERT … ON CONFLICT (Upsert) and Transaction Isolation*. [Online]. Available: https://www.postgresql.org/docs/current/sql-insert.html
+- `[10]` Cloud Native Computing Foundation (CNCF), *OpenTelemetry Specification: Context Propagation & Distributed Tracing for Messaging Systems*. [Online]. Available: https://opentelemetry.io/docs/specs/otel/
+- `[11]` Redis Ltd., *Redis Documentation: SET with NX/EX options and Distributed Locks*. [Online]. Available: https://redis.io/docs/latest/commands/set/

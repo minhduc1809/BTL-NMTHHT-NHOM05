@@ -65,3 +65,4 @@ Từ số liệu thực nghiệm, việc lựa chọn giữa REST API đồng b�
 - `[8]` RabbitMQ Official Documentation, *Quorum Queues: Raft-based Replication and Delivery Guarantees*. [Online]. Available: https://www.rabbitmq.com/docs/quorum-queues
 - `[9]` PostgreSQL Global Development Group, *PostgreSQL 16 Documentation: Concurrency Control (MVCC), Date/Time Types & INSERT ON CONFLICT*. [Online]. Available: https://www.postgresql.org/docs/16/
 - `[10]` Cloud Native Computing Foundation (CNCF), *OpenTelemetry Specification: Context Propagation & Distributed Tracing for Messaging Systems*. [Online]. Available: https://opentelemetry.io/docs/specs/otel/
+- `[11]` Redis Ltd., *Redis Documentation: SET with NX/EX options and Distributed Locks*. [Online]. Available: https://redis.io/docs/latest/commands/set/
