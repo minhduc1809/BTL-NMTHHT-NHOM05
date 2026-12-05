@@ -37,7 +37,7 @@ Script tự `reset` (2 DB + purge 3 queue) trước mỗi kịch bản nên ch�
 | `rabbitmq_queue_state.csv` | Bộ đếm `Ready/Unacked/Consumers` của 3 queue tại từng pha |
 | `tuition_invoices_*.csv` | Ảnh chụp bảng hóa đơn (đối chứng 1 vs 2 dòng) |
 | `finance_processing_logs_*.csv` | Nhật ký `action_result` / `redelivered` / `idempotency_enabled` |
-| `containers_logs_*.log` | Log JSON nguyên bản (`docker compose logs`) |
+| `container_logs_*.jsonl` | Log JSON nguyên bản (mỗi dòng 1 JSON, có trường `service`) |
 
 ## Kiểm toán chéo đã thực hiện (`G4-13`)
 
