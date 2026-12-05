@@ -70,6 +70,10 @@ Bám sát đặc tả đo lường (`G1-08`), toàn bộ 6 container đồng b�
 
 *Hình 4.2: Phân rã thời gian xử lý thành Queue Wait Time và Finance Processing Time (P50) giữa nhánh Đồng bộ và Bất đồng bộ.*
 
+![Giao diện Web Monitor Dashboard đối chứng Baseline Sync và Async](../evidence/scenario1_baseline/dashboard_baseline_ui.png)
+
+*Hình 4.3: Ảnh chụp giao diện Web Monitor Dashboard (`http://localhost:8001`) đối chứng trực tiếp luồng Đồng bộ (REST) và Bất đồng bộ (RabbitMQ) với độ trễ Finance 300 ms.*
+
 **Phân tích định lượng:**
 1. **Tốc độ phản hồi phía người dùng của Async vượt trội ~72 lần:** Ở mức trung vị P50, `POST /academic/tuition/async` trả `202 Accepted` chỉ sau **`4,31 ms`** (P95 `5,95 ms`), trong khi `POST /academic/tuition/sync` phải giữ kết nối chờ trọn **`310,41 ms`** (gồm `300,81 ms` xử lý tại Finance cộng `~9,6 ms` overhead HTTP/DB). Toàn bộ 20 request Async được phía client gửi hoàn tất chỉ trong **`~0,274 giây`**, nhanh hơn **~24 lần** so với **`~6,5 giây`** ở chế độ Sync tuần tự.
 2. **Bản chất của độ trễ E2E Async (`2949,38 ms`) lớn hơn Sync (`310,41 ms`):** Hình 4.2 chứng minh phần lớn độ trễ E2E ở nhánh Async không đến từ tốc độ xử lý (`processing_time_ms` của hai bên tương đương nhau: `300,81 ms` vs `301,22 ms`) mà đến từ `queue_wait_time_ms` (`2941,99 ms` tại P50). Nguyên nhân tuân theo lý thuyết hàng đợi *M/D/1*: do nhánh Async giải phóng client cực nhanh, cả 20 yêu cầu được bơm vào `tuition.queue` gần như tức thời trong `0,274 s`, tạo thành hàng đợi cho **1 consumer duy nhất** đang giới hạn `prefetch_count = 1`. Thông điệp thứ $k$ ($k = 1 \dots 20$) phải chờ tuyến tính xấp xỉ $(k - 1) \times 301\text{ ms}$ (từ `4,86 ms` ở tin `#1` tăng đều đến `5547,58 ms` ở tin `#20`). Ngược lại, ở nhánh Sync, chính việc buộc client đứng chờ `310 ms/request` đã vô tình điều tiết tốc độ gửi xuống thấp hơn công suất Finance nên không hình thành hàng đợi.
@@ -90,7 +94,19 @@ Bám sát đặc tả đo lường (`G1-08`), toàn bộ 6 container đồng b�
 
 ![Biểu đồ 3: Tỷ lệ thành công khi Finance gián đoạn và khôi phục](../evidence/charts/chart3_downtime_success_rate.png)
 
-*Hình 4.3: Tỷ lệ thành công giữa SYNC (0,0%) và ASYNC (100,0% tiếp nhận lúc tắt & 100,0% xử lý sau khôi phục) trong Kịch bản 2.*
+*Hình 4.4: Tỷ lệ thành công giữa SYNC (0,0%) và ASYNC (100,0% tiếp nhận lúc tắt & 100,0% xử lý sau khôi phục) trong Kịch bản 2.*
+
+![Giao diện Web Dashboard khi Finance tạm ngừng hoạt động](../evidence/scenario2_finance_down/dashboard_finance_down_ui.png)
+
+*Hình 4.5: Ảnh chụp giao diện Web Dashboard ở chế độ Graceful Fallback khi dừng `finance-api` và `finance-consumer` (SYNC báo `TIMEOUT`, ASYNC vẫn tiếp nhận `202 QUEUED`).*
+
+![Giao diện RabbitMQ Management UI khi thông điệp chờ trong tuition.queue](../evidence/scenario2_finance_down/rabbitmq_queue_ready_ui.png)
+
+*Hình 4.6: Ảnh chụp giao diện Web RabbitMQ Management UI (`http://localhost:15672/#/queues`) ghi nhận `tuition.queue` lưu giữ bền vững các thông điệp ở trạng thái `Ready` khi Consumer tạm ngừng.*
+
+![Giao diện Web Dashboard sau khi khởi động lại Finance và tự động xử lý xong hàng đợi](../evidence/scenario2_finance_down/dashboard_recovered_ui.png)
+
+*Hình 4.7: Ảnh chụp giao diện Web Dashboard sau khi khởi động lại `finance-api` và `finance-consumer`: toàn bộ yêu cầu ASYNC tự động chuyển sang `PROCESSED` trong khi các yêu cầu SYNC trước đó không thể tự phục hồi.*
 
 **Phân tích định lượng:**
 1. **Đứt gãy tính sẵn sàng trên nhánh Đồng bộ (0/10 thành công):** Khi `finance-api` dừng bằng `docker compose stop`, endpoint mạng vẫn lưu trên `btl_net` khiến gói TCP SYN bị drop thay vì trả RST; `httpx` phía `academic-service` phải chờ kịch ngưỡng `SYNC_TIMEOUT_SECONDS = 3,0 s` rồi trả **`504 Gateway Timeout`** (`error_code = FINANCE_TIMEOUT`, `api_response_time_ms` P50 = `3005,4 ms`). Tổng cộng 10 yêu cầu Sync đã khiến người dùng bị treo **`30,06 giây`** vô ích và **100% yêu cầu bị thất bại hoàn toàn**.
@@ -130,7 +146,7 @@ Bám sát đặc tả đo lường (`G1-08`), toàn bộ 6 container đồng b�
 
 ![Biểu đồ 4: Hiệu năng dưới Tải đột biến 150 Request đồng thời](../evidence/charts/chart4_spike_load_150.png)
 
-*Hình 4.4: Tỷ lệ thành công và P95 API Response Time dưới tải đột biến 150 request đồng thời ở 3 chế độ (Kịch bản 4).*
+*Hình 4.8: Tỷ lệ thành công và P95 API Response Time dưới tải đột biến 150 request đồng thời ở 3 chế độ (Kịch bản 4).*
 
 **Phân tích định lượng:**
 1. **Độ trễ phản hồi P95 phía Academic của Async nhanh gấp 1,96× đến 4,90× so với Sync:** Khi 150 kết nối đồng loạt ập tới, nhánh `ASYNC` giữ P95 chỉ **`249,81 ms`** (Max `253,33 ms` — không một sinh viên nào phải chờ quá 0,26 s). Trái lại, nhánh `SYNC (Không retry)` tăng P95 lên **`488,63 ms`**, và khi bật `SYNC (Retry ×2)` P95 vọt lên **`1223,38 ms`** (Max `1378,76 ms`) do cạnh tranh đồng thời trên pool kết nối HTTP/DB.
@@ -157,7 +173,11 @@ Bám sát đặc tả đo lường (`G1-08`), toàn bộ 6 container đồng b�
 
 ![Biểu đồ 5: Tác động của Idempotency khi Consumer Crash trước ACK](../evidence/charts/chart5_idempotency_comparison.png)
 
-*Hình 4.5: Đối chứng số lần Consumer nhận tin (At-least-once) và số hóa đơn được tạo trong `finance_db` khi TẮT vs BẬT Idempotency (Kịch bản 5 & 6).*
+*Hình 4.9: Đối chứng số lần Consumer nhận tin (At-least-once) và số hóa đơn được tạo trong `finance_db` khi TẮT vs BẬT Idempotency (Kịch bản 5 & 6).*
+
+![Giao diện Web Dashboard kiểm chứng Idempotency ON chặn trùng lặp sau Crash-Before-ACK](../evidence/scenario6_idempotency_on/dashboard_idempotency_on_ui.png)
+
+*Hình 4.10: Ảnh chụp giao diện Web Dashboard kiểm chứng Kịch bản 6 (Bật Idempotency): sau sự cố Crash-Before-ACK (`Crash: 1`), bản tin giao lại (`REDELIVERED`) bị chặn trùng (`DUPLICATE_SKIPPED`, `Chặn lặp: 1`) và chỉ tồn tại duy nhất 1 hóa đơn trong `finance_db`.*
 
 **Phân tích định lượng:**
 1. **Bằng chứng thực nghiệm của "hiệu ứng lặp" (*At-least-once Delivery*):** Do RabbitMQ không thể biết tiến trình consumer đã commit DB thành công hay chưa trước khi mất kết nối TCP, Broker buộc phải giao lại thông điệp chưa được ACK. Khi tắt Idempotency (Kịch bản 5), bảng `tuition_invoices` (không đặt `UNIQUE(request_id)` theo `CHK-01`) ghi nhận **2 bản ghi hóa đơn giống hệt nhau** (`invoice_id = 1` lúc `13:41:43.789Z` và `invoice_id = 2` lúc `13:41:45.586Z`), gây sai lệch tài chính nghiêm trọng (thu học phí 2 lần cho 1 lượt đăng ký).
@@ -201,7 +221,7 @@ Bám sát đặc tả đo lường (`G1-08`), toàn bộ 6 container đồng b�
 
 ![Minh chứng Kịch bản 8 Broker Failure](../evidence/scenario8_broker_failure/scenario8_publish_failed_log.svg)
 
-*Hình 4.6: Nhật ký `PUBLISH_FAILED` (`RABBITMQ_UNAVAILABLE`) và đối chứng 4 pha khi dừng/khởi động lại RabbitMQ trong Kịch bản 8.*
+*Hình 4.11: Nhật ký `PUBLISH_FAILED` (`RABBITMQ_UNAVAILABLE`) và đối chứng 4 pha khi dừng/khởi động lại RabbitMQ trong Kịch bản 8.*
 
 **Phân tích định lượng:**
 1. **Không báo thành công giả tạo nhờ Publisher Confirms (`CHK-10`):** Khi RabbitMQ dừng ở Pha 2, `academic-service` phát hiện lỗi publish trong `~1,00 s` (`<= 3,5 s`), cập nhật chính xác trạng thái `PUBLISH_FAILED` (`error_code = RABBITMQ_UNAVAILABLE`) vào `academic_db` và trả HTTP `503 Service Unavailable` cho cả 5/5 yêu cầu, giúp phía client nhận biết rõ lỗi để xử lý.

@@ -124,6 +124,36 @@ def _strip_front_banner_and_refs(raw: str) -> str:
     return trimmed.strip()
 
 
+def _strip_internal_notes_for_submission(text: str) -> str:
+    """Remove internal project tracking codes (G1-xx..G6-xx, CHK-xx) and private Q&A defense notes
+    from the compiled submission report while keeping academic prose clean and grammatical."""
+    # 1. Remove Appendix B.3 ("Các Truy vấn SQL Đối soát Nhanh khi Vấn đáp Bảo vệ")
+    text = re.sub(
+        r"\n*##\s+B\.3\..*?(?=\n##\s+B\.|\n#\s+|\Z)",
+        "\n",
+        text,
+        flags=re.DOTALL,
+    )
+    # 2. Remove parenthetical internal code lists like (`G4-04`), (`CHK-01`), (`G1-08`, `CHK-08`), (`CHK-04, 06, 12`)
+    text = re.sub(
+        r"\s*\((?:`?(?:G[1-6]-\d{2}|CHK-\d{2}(?:\s*,\s*\d{2})*)`?(?:\s*[,/–—&+và\s]+\s*`?(?:G[1-6]-\d{2}|CHK-\d{2}(?:\s*,\s*\d{2})*)`?)*)\)",
+        "",
+        text,
+    )
+    # 3. Remove leading internal code prefixes inside parentheses: (`G2-07` — ... ) -> ( ... )
+    text = re.sub(r"\(`?(?:G[1-6]-\d{2}|CHK-\d{2})`?\s*[—–\-:]\s*", "(", text)
+    # 4. Remove inline code mentions like "theo `CHK-01`", "đạt `CHK-08`", "và 5 checklist `CHK-04, 06, 12, 13, 15`"
+    text = re.sub(r"\s*và\s+\d+\s+checklist\s+`?CHK-[0-9,\s]+`?", "", text)
+    text = re.sub(r"\s*(?:theo|tại|đạt|ở|của)\s+`?(?:G[1-6]-\d{2}|CHK-\d{2})`?", "", text)
+    text = re.sub(r"`?(?:G[1-6]-\d{2}|CHK-\d{2})`?", "", text)
+    # 5. Clean up empty parentheses, stray double spaces or punctuation artifacts left by code stripping
+    text = re.sub(r"\(\s*[—–\-:,]*\s*\)", "", text)
+    text = re.sub(r"[ \t]{2,}", " ", text)
+    text = re.sub(r" +([,.;:)])", r"\1", text)
+    text = re.sub(r"\n{3,}", "\n\n", text)
+    return text.strip()
+
+
 def _harmonize_chapters() -> str:
     c12 = _strip_front_banner_and_refs(
         (REPORT_DIR / "chuong-1-2-dat-van-de-va-co-so-ly-thuyet.md").read_text(encoding="utf-8")
@@ -191,7 +221,7 @@ def _harmonize_chapters() -> str:
 - **Chủ đề 06:** *So sánh tích hợp đồng bộ (REST API) và bất đồng bộ (RabbitMQ) thông qua Middleware*
 - **Bài toán thực nghiệm:** *Truyền yêu cầu tạo khoản học phí từ phân hệ Đào tạo (`Academic Service`) sang phân hệ Tài chính (`Finance Service`)*
 - **Nhóm thực hiện:** **Nhóm 05** (Vũ Thị Diệu Linh – `B24DCCC181` · Đoàn Vũ Phúc – `B24DCCC226` · Trần Lê Minh Đức – `B24DCCC073`)
-- **Quy mô thực nghiệm:** 6 Docker Containers · 8 Kịch bản đối chứng · 549 Giao dịch định lượng (`request_id` truy vết 1–1) · 42/42 Kiểm thử tự động PASS · 15/15 Checklist Kỹ thuật PASS
+- **Quy mô thực nghiệm:** 6 Docker Containers · 8 Kịch bản đối chứng · 549 Giao dịch định lượng (`request_id` truy vết 1–1) · 42/42 Kiểm thử tự động đạt chuẩn
 """
     abstract_md = (
         "## TÓM TẮT\n\n"
@@ -203,7 +233,8 @@ def _harmonize_chapters() -> str:
         + "\n".join(f"| `{k}` | {v} |" for k, v in ABBREVIATIONS_ROWS)
     )
     parts = [header_md, abstract_md, c12, c3, c4, c5, c6, UNIFIED_IEEE_BIBLIOGRAPHY.strip(), appx]
-    return "\n\n---\n\n".join(parts) + "\n"
+    compiled = "\n\n---\n\n".join(parts) + "\n"
+    return _strip_internal_notes_for_submission(compiled) + "\n"
 
 
 def _clean_latex_inline(text: str) -> str:
