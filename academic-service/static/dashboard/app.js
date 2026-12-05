@@ -245,21 +245,74 @@
     }).join('');
   }
 
+  async function probeAcademicAlive() {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 450);
+    try {
+      const resp = await fetch('/health', { cache: 'no-store', signal: ctrl.signal });
+      return resp.ok;
+    } catch (_) {
+      return false;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  function showMonitorUnavailableState(reason) {
+    setLed($('led-academic'), 'Monitor: LỖI PHẢN HỒI', 'warn');
+    $('warning-text').textContent = `Monitor API (/monitor/overview) tạm thời gián đoạn (${reason}) — Academic HTTP server vẫn phản hồi.`;
+    $('last-sync-ts').textContent = 'Monitor unavailable';
+    $('warning-banner').classList.remove('hidden');
+  }
+
+  function showAcademicOfflineState() {
+    setLed($('led-academic'), 'Academic: MẤT KẾT NỐI', 'offline');
+    setLed($('led-finance'), 'Finance: Không rõ (Academic tắt)', 'warn');
+    setLed($('led-rabbitmq'), 'RabbitMQ: Không rõ (Academic tắt)', 'warn');
+    $('warning-text').textContent = 'Mất kết nối hoàn toàn tới academic-service (:8001) — không thể thu thập trạng thái Finance và RabbitMQ.';
+    $('last-sync-ts').textContent = 'Academic offline';
+    $('warning-banner').classList.remove('hidden');
+  }
+
   async function pollOnce() {
     if (isPolling) return;
     isPolling = true;
+    let overviewOk = false;
     try {
-      const resp = await fetch('/monitor/overview?limit=150', { cache: 'no-store' });
-      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-      const data = await resp.json();
-      renderOverview(data);
-      if (invoicesOpen) {
-        await refreshInvoices();
+      let resp;
+      try {
+        resp = await fetch('/monitor/overview?limit=150', { cache: 'no-store' });
+      } catch (_) {
+        const academicAlive = await probeAcademicAlive();
+        if (academicAlive) {
+          showMonitorUnavailableState('timeout / network');
+        } else {
+          showAcademicOfflineState();
+        }
+        return;
       }
-    } catch (err) {
-      setLed($('led-academic'), 'Academic: Mất kết nối', 'offline');
+
+      if (!resp.ok) {
+        showMonitorUnavailableState(`HTTP ${resp.status}`);
+        return;
+      }
+
+      let data;
+      try {
+        data = await resp.json();
+      } catch (_) {
+        showMonitorUnavailableState('invalid JSON');
+        return;
+      }
+
+      renderOverview(data);
+      overviewOk = true;
     } finally {
       isPolling = false;
+    }
+
+    if (overviewOk && invoicesOpen) {
+      await refreshInvoices();
     }
   }
 
@@ -280,7 +333,7 @@
       amount: Number($('inp-amount').value),
       ...overrides,
     };
-    if ($('chk-auto-seq').checked && !overrides.student_id && overrides.student_id !== '') {
+    if ($('chk-auto-seq').checked && overrides.student_id === undefined) {
       studentCounter += 1;
       $('inp-student-id').value = `B22DCCN${String(studentCounter).padStart(3, '0')}`;
     }
@@ -387,8 +440,25 @@
       return;
     }
     try {
-      const resp = await fetch('/monitor/reset', { method: 'POST' });
-      const data = await resp.json();
+      const buildHeaders = (tok) => (tok ? { 'X-Monitor-Token': tok } : {});
+      let token = sessionStorage.getItem('monitor_reset_token') || '';
+      let resp = await fetch('/monitor/reset', { method: 'POST', headers: buildHeaders(token) });
+      if (resp.status === 401) {
+        const entered = window.prompt('Máy chủ bật khóa bảo vệ MONITOR_RESET_TOKEN. Nhập X-Monitor-Token để xác nhận Reset:');
+        if (!entered) {
+          showToast('Đã hủy Reset (chưa nhập X-Monitor-Token).', 'warn');
+          return;
+        }
+        token = entered.trim();
+        sessionStorage.setItem('monitor_reset_token', token);
+        resp = await fetch('/monitor/reset', { method: 'POST', headers: buildHeaders(token) });
+      }
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) {
+        if (resp.status === 401) sessionStorage.removeItem('monitor_reset_token');
+        showToast(`Reset bị từ chối (HTTP ${resp.status}): ${data.detail || 'Không đủ quyền truy cập'}`, 'error');
+        return;
+      }
       studentCounter = 1;
       $('inp-student-id').value = 'B22DCCN001';
       const warnMsg = data.warnings && data.warnings.length > 0 ? ` · Cảnh báo: ${data.warnings.join('; ')}` : '';
@@ -445,6 +515,14 @@
   $('btn-batch-async').addEventListener('click', () => handleBatchSend('ASYNC', 20));
   $('btn-send-poison').addEventListener('click', handlePoisonTest);
   $('btn-reset').addEventListener('click', handleReset);
+  const exportLink = document.querySelector('a[href="/monitor/export.csv"]');
+  if (exportLink) {
+    exportLink.addEventListener('click', () => {
+      if (latestOverview && !latestOverview.finance_online) {
+        showToast('Cảnh báo: Finance API đang OFFLINE — CSV tải về chỉ chứa số liệu phía Academic (kèm header X-Monitor-Warnings).', 'warn');
+      }
+    });
+  }
   $('toast-close').addEventListener('click', () => $('toast-box').classList.add('hidden'));
 
   $('btn-poll-toggle').addEventListener('click', () => {

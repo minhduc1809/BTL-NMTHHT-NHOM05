@@ -151,7 +151,6 @@ def _sample_academic_rows() -> tuple[dict, dict]:
         "amount": Decimal("9900000.00"),
         "mode": "SYNC",
         "status": "COMPLETED",
-        "sync_retry_enabled": False,
         "retry_count": 0,
         "http_status_code": 201,
         "error_code": None,
@@ -170,7 +169,6 @@ def _sample_academic_rows() -> tuple[dict, dict]:
         "amount": Decimal("8250000.00"),
         "mode": "ASYNC",
         "status": "QUEUED",
-        "sync_retry_enabled": False,
         "retry_count": 0,
         "http_status_code": None,
         "error_code": None,
@@ -381,8 +379,169 @@ def test_monitor_finance_config_proxy_returns_503_when_finance_offline():
     assert resp.status_code == 503
 
 
+def test_sync_failed_row_keeps_queue_wait_zero_and_sql_omits_unused_column():
+    """G1-08 & G3-12: Failed SYNC rows (504 TIMEOUT) still report queue_wait_time_ms=0.0, and SQL omits unused sync_retry_enabled."""
+    failed_sync_row = {
+        "request_id": uuid4(),
+        "student_id": "B22TIMEOUT",
+        "student_name": "Sync Timeout Student",
+        "semester": "2026-1",
+        "credits": 18,
+        "amount": Decimal("9900000.00"),
+        "mode": "SYNC",
+        "status": "TIMEOUT",
+        "retry_count": 0,
+        "http_status_code": 504,
+        "error_code": "FINANCE_TIMEOUT",
+        "error_message": "Finance timed out after 3.0s",
+        "sent_at": datetime.now(timezone.utc) - timedelta(seconds=3),
+        "response_received_at": datetime.now(timezone.utc),
+        "broker_confirmed_at": None,
+        "api_response_time_ms": 3005.4,
+    }
+    captured_queries: list[str] = []
+
+    class _QueryCapturingPool(_FakeAcademicPool):
+        async def fetch(self, query: str, *args):
+            captured_queries.append(query)
+            return list(self.rows)
+
+    pool = _QueryCapturingPool([failed_sync_row])
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("finance down", request=request)
+
+    client = _make_test_client(pool, httpx.MockTransport(handler))
+    resp = client.get("/monitor/overview")
+    assert resp.status_code == 200
+    body = resp.json()
+
+    assert captured_queries, "Expected _fetch_academic_rows SQL query"
+    assert "sync_retry_enabled" not in captured_queries[0]
+
+    tx = body["transactions"][0]
+    assert tx["mode"] == "SYNC"
+    assert tx["academic_status"] == "TIMEOUT"
+    assert tx["queue_wait_time_ms"] == 0.0
+    assert tx["e2e_latency_ms"] is None
+    assert body["summary"]["sync"]["avg_queue_wait_ms"] == 0.0
+
+
+def test_monitor_reset_purges_queues_strictly_before_db_reset():
+    """P1 / CHK-12: /monitor/reset must await all 3 queue purges BEFORE truncating Academic & Finance DBs."""
+    events: list[str] = []
+
+    class _OrderedConn(_FakeConn):
+        async def execute(self, query: str, *args):
+            events.append("academic_db_reset")
+            return await super().execute(query, *args)
+
+    class _OrderedPool(_FakeAcademicPool):
+        def __init__(self) -> None:
+            super().__init__([])
+            self.conn = _OrderedConn(row_count=0)
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        url = str(request.url)
+        if request.method == "DELETE" and "/contents" in url:
+            events.append(f"purge:{url.split('/')[-2]}")
+            return httpx.Response(204)
+        if request.method == "POST" and url.endswith("/api/reset"):
+            events.append("finance_db_reset")
+            return httpx.Response(200, json={"service": "finance-api", "cleared_rows": 0, "config_reset": True})
+        return httpx.Response(404)
+
+    client = _make_test_client(_OrderedPool(), httpx.MockTransport(handler))
+    resp = client.post("/monitor/reset")
+    assert resp.status_code == 200
+
+    purge_indices = [i for i, ev in enumerate(events) if ev.startswith("purge:")]
+    db_indices = [i for i, ev in enumerate(events) if ev.endswith("_db_reset")]
+    assert len(purge_indices) == 3
+    assert "academic_db_reset" in events and "finance_db_reset" in events
+    assert max(purge_indices) < min(db_indices), f"Expected all purges before DB resets, got order: {events}"
+
+
+def test_monitor_reset_token_auth_and_remote_host_protection():
+    """P2 / G3-13: /monitor/reset enforces MONITOR_RESET_TOKEN (401) and blocks non-local Host/Origin (403) when unset."""
+    pool = _FakeAcademicPool([])
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.method == "DELETE" and "/contents" in str(request.url):
+            return httpx.Response(204)
+        if request.method == "POST" and str(request.url).endswith("/api/reset"):
+            return httpx.Response(200, json={"service": "finance-api", "cleared_rows": 0, "config_reset": True})
+        return httpx.Response(404)
+
+    client = _make_test_client(pool, httpx.MockTransport(handler))
+    prev_token = os.environ.get("MONITOR_RESET_TOKEN")
+    try:
+        # 1. Default mode (no token env): block external LAN Host or cross-site Origin
+        os.environ.pop("MONITOR_RESET_TOKEN", None)
+        r_lan = client.post("/monitor/reset", headers={"Host": "192.168.1.50:8001"})
+        assert r_lan.status_code == 403
+        r_csrf = client.post("/monitor/reset", headers={"Origin": "https://evil.example"})
+        assert r_csrf.status_code == 403
+        r_local = client.post("/monitor/reset", headers={"Host": "localhost:8001"})
+        assert r_local.status_code == 200
+
+        # 2. Token mode: require exact X-Monitor-Token
+        os.environ["MONITOR_RESET_TOKEN"] = "demo-reset-secret-2026"
+        r_missing = client.post("/monitor/reset")
+        assert r_missing.status_code == 401
+        r_wrong = client.post("/monitor/reset", headers={"X-Monitor-Token": "wrong-token"})
+        assert r_wrong.status_code == 401
+        r_ok = client.post("/monitor/reset", headers={"X-Monitor-Token": "demo-reset-secret-2026"})
+        assert r_ok.status_code == 200
+    finally:
+        if prev_token is None:
+            os.environ.pop("MONITOR_RESET_TOKEN", None)
+        else:
+            os.environ["MONITOR_RESET_TOKEN"] = prev_token
+
+
+def test_monitor_export_csv_warning_headers_and_formula_injection_guard():
+    """P2 & P3 / G3-13: /monitor/export.csv emits X-Monitor-Warnings when Finance is offline and prefixes formula cells."""
+    poison_formula_row = {
+        "request_id": uuid4(),
+        "student_id": "@BAD_ID",
+        "student_name": "=CMD|' /C calc'!A0",
+        "semester": "2026-1",
+        "credits": 18,
+        "amount": Decimal("-500000.00"),
+        "mode": "ASYNC",
+        "status": "QUEUED",
+        "retry_count": 0,
+        "http_status_code": None,
+        "error_code": None,
+        "error_message": "+SUM(A1:A2)",
+        "sent_at": datetime.now(timezone.utc),
+        "response_received_at": None,
+        "broker_confirmed_at": datetime.now(timezone.utc),
+        "api_response_time_ms": 5.1,
+    }
+    pool = _FakeAcademicPool([poison_formula_row])
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("offline", request=request)
+
+    client = _make_test_client(pool, httpx.MockTransport(handler))
+    resp = client.get("/monitor/export.csv")
+    assert resp.status_code == 200
+    assert resp.headers.get("x-finance-online") == "false"
+    assert "finance-api offline" in (resp.headers.get("x-monitor-warnings") or "")
+
+    rows = list(csv.DictReader(io.StringIO(resp.text)))
+    assert len(rows) == 1
+    assert rows[0]["student_id"] == "'@BAD_ID"
+    assert rows[0]["student_name"] == "'=CMD|' /C calc'!A0"
+    assert rows[0]["error_message"] == "'+SUM(A1:A2)"
+    # Numeric negative amount must remain valid number without leading quote
+    assert rows[0]["amount"] == "-500000.00"
+
+
 # =============================================================================
-# 2. Live 6-Container E2E Tests (auto-run when Docker stack is healthy)
+# 2. Live 6-Container E2E Tests (marked @pytest.mark.live; fail loudly if LIVE_E2E=1)
 # =============================================================================
 
 
@@ -395,11 +554,21 @@ def _live_stack_available() -> bool:
         return False
 
 
-_SKIP_LIVE = not _live_stack_available() and os.getenv("LIVE_E2E") != "1"
+def _ensure_live_stack() -> None:
+    if _live_stack_available():
+        return
+    if os.getenv("LIVE_E2E") == "1" or os.getenv("REQUIRE_LIVE_STACK") == "1":
+        pytest.fail(
+            f"LIVE_E2E=1 set, but 6-container stack is not reachable at {ACADEMIC_LIVE_URL} / {FINANCE_LIVE_URL}"
+        )
+    pytest.skip(
+        "Live 6-container Docker stack is offline (run `pytest -m 'not live'` for offline suite, or start Docker & set LIVE_E2E=1)"
+    )
 
 
-@pytest.mark.skipif(_SKIP_LIVE, reason="Live 6-container stack not running on localhost:8001/8002")
+@pytest.mark.live
 def test_live_happy_path_sync_and_async_and_monitor():
+    _ensure_live_stack()
     httpx.post(f"{ACADEMIC_LIVE_URL}/monitor/reset", timeout=5.0)
     httpx.patch(
         f"{FINANCE_LIVE_URL}/api/config",
@@ -439,8 +608,9 @@ def test_live_happy_path_sync_and_async_and_monitor():
     assert async_id in csv_resp.text
 
 
-@pytest.mark.skipif(_SKIP_LIVE, reason="Live 6-container stack not running on localhost:8001/8002")
+@pytest.mark.live
 def test_live_poison_message_routes_to_dlq():
+    _ensure_live_stack()
     httpx.post(f"{ACADEMIC_LIVE_URL}/monitor/reset", timeout=5.0)
     before_dlq = httpx.get(f"{ACADEMIC_LIVE_URL}/monitor/overview", timeout=2.0).json()["rabbitmq"]["dlq_ready"]
 
@@ -461,8 +631,9 @@ def test_live_poison_message_routes_to_dlq():
     assert reached_dlq is True
 
 
-@pytest.mark.skipif(_SKIP_LIVE, reason="Live 6-container stack not running on localhost:8001/8002")
+@pytest.mark.live
 def test_live_idempotency_on_vs_off():
+    _ensure_live_stack()
     httpx.post(f"{ACADEMIC_LIVE_URL}/monitor/reset", timeout=5.0)
 
     # 1. Idempotency ON -> duplicate request_id produces only 1 invoice & returns 200 DUPLICATE_SKIPPED
