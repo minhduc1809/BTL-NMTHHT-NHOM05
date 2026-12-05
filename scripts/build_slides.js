@@ -331,7 +331,7 @@ function buildDeck() {
       color: "93C5FD",
       margin: 0,
     });
-    s.addText("BÁO CÁO BÀI TẬP LỚN · NHẬP MÔN TÍCH HỢP HỆ THỐNG", {
+    s.addText("BÁO CÁO BÀI TẬP LỚN · NHẬP MÔN TÍCH HỢP HỆ THỐNG · GVHD: NGUYỄN HUY TRUNG", {
       x: 0.8,
       y: 0.96,
       w: 9.8,
