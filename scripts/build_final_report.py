@@ -140,21 +140,60 @@ def _strip_internal_notes_for_submission(text: str) -> str:
         text,
         flags=re.DOTALL,
     )
-    # 2. Remove parenthetical internal code lists like (`G4-04`), (`CHK-01`), (`G1-08`, `CHK-08`), (`CHK-04, 06, 12`)
+    # 2. Restructure Table 4.3 (drop internal 'Mã công việc' column) & Appendix A.2 (renumber CHK-01..15 -> 01..15)
+    text = text.replace(
+        "| Kịch bản | Mã công việc | Số mẫu | Chỉ số định lượng nổi bật | Thuộc tính chất lượng được kiểm chứng |\n"
+        "| :--- | :---: | :---: | :--- | :--- |",
+        "| Kịch bản | Số mẫu | Chỉ số định lượng nổi bật | Thuộc tính chất lượng được kiểm chứng |\n"
+        "| :--- | :---: | :--- | :--- |",
+    )
     text = re.sub(
-        r"\s*\((?:`?(?:G[1-6]-\d{2}|CHK-\d{2}(?:\s*,\s*\d{2})*)`?(?:\s*[,/–—&+và\s]+\s*`?(?:G[1-6]-\d{2}|CHK-\d{2}(?:\s*,\s*\d{2})*)`?)*)\)",
+        r"^(\|\s*\*\*KB\d:[^|]+\*\*)\s*\|\s*`?G4-\d{2}`?\s*\|",
+        r"\1 |",
+        text,
+        flags=re.MULTILINE,
+    )
+    text = re.sub(
+        r"^##\s+A\.2\.\s+Bảng Kiểm chứng 15 Hạng mục Kỹ thuật & Chống Bẫy Demo\s*\([^)]*\)",
+        "## A.2. Bảng Kiểm chứng 15 Hạng mục Kỹ thuật & Chống Bẫy Demo",
+        text,
+        flags=re.MULTILINE,
+    )
+    text = text.replace(
+        "| Mã CHK | Hạng mục kỹ thuật |",
+        "| STT | Hạng mục kỹ thuật |",
+    )
+    text = re.sub(
+        r"^\|\s*`?CHK-(\d{2})`?\s*\|",
+        r"| **\1** |",
+        text,
+        flags=re.MULTILINE,
+    )
+    # 3. Smooth specific prose phrases referencing internal codes before generic stripping
+    text = text.replace("theo quy ước `G1-08`, ", "theo quy ước thống nhất, ")
+    text = text.replace(
+        "vượt qua kiểm toán `CHK-08` (UTC `.mmmZ`, độ trễ không âm) và `CHK-14` (truy vết `request_id` 1–1)",
+        "vượt qua kiểm toán chuẩn thời gian UTC `.mmmZ`, độ trễ không âm và truy vết `request_id` 1–1",
+    )
+    text = text.replace(
+        "Đây là bẫy `CHK-01` mà đồ án cố tình tránh.",
+        "Đây là bẫy thiết kế mà đồ án chủ động phòng tránh.",
+    )
+    # 4. Remove parenthetical internal code lists like (`G4-04`), (`CHK-01`), (`G1-08`, `CHK-08`), (`CHK-01` → `CHK-15`)
+    text = re.sub(
+        r"\s*\((?:`?(?:G[1-6]-\d{2}|CHK-\d{2}(?:\s*,\s*\d{2})*)`?(?:\s*(?:[,/–—&+→]|và)\s*`?(?:G[1-6]-\d{2}|CHK-\d{2}(?:\s*,\s*\d{2})*)`?)*)\)",
         "",
         text,
     )
-    # 3. Remove leading internal code prefixes inside parentheses: (`G2-07` — ... ) -> ( ... )
+    # 5. Remove leading/trailing internal codes inside non-empty parentheses without touching code `()` like `ack()`
     text = re.sub(r"\(`?(?:G[1-6]-\d{2}|CHK-\d{2})`?\s*[—–\-:]\s*", "(", text)
-    # 4. Remove inline code mentions like "theo `CHK-01`", "đạt `CHK-08`", "và 5 checklist `CHK-04, 06, 12, 13, 15`"
+    text = re.sub(r"(?:,\s*`?(?:G[1-6]-\d{2}|CHK-\d{2})`?)+\)", ")", text)
+    # 6. Remove remaining inline code mentions like "theo `CHK-01`", "và 5 checklist `CHK-04, 06, 12, 13, 15`"
     text = re.sub(r"\s*và\s+\d+\s+checklist\s+`?CHK-[0-9,\s]+`?", "", text)
     text = re.sub(r"\s*(?:theo|tại|đạt|ở|của)\s+`?(?:G[1-6]-\d{2}|CHK-\d{2})`?", "", text)
     text = re.sub(r"`?(?:G[1-6]-\d{2}|CHK-\d{2})`?", "", text)
-    # 5. Clean up empty parentheses, stray double spaces or punctuation artifacts left by code stripping
-    text = re.sub(r"\(\s*[—–\-:,]*\s*\)", "", text)
-    text = re.sub(r"[ \t]{2,}", " ", text)
+    # 7. Clean up stray double spaces (preserving leading list indentation) and space before punctuation
+    text = re.sub(r"(?<=\S)[ \t]{2,}", " ", text)
     text = re.sub(r" +([,.;:)])", r"\1", text)
     text = re.sub(r"\n{3,}", "\n\n", text)
     return text.strip()
