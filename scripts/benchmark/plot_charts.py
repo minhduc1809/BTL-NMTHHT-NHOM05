@@ -19,6 +19,7 @@ import sys
 from pathlib import Path
 
 try:
+    from matplotlib.patches import Patch
     import matplotlib.pyplot as plt
     import numpy as np
 except ImportError as exc:
@@ -131,15 +132,23 @@ def plot_chart1_and_2() -> None:
     fig, ax = plt.subplots(figsize=(8.2, 4.8), dpi=300)
     qwait = [_p50(_floats(sync_rows, "queue_wait_time_ms")), _p50(_floats(async_rows, "queue_wait_time_ms"))]
     proc = [_p50(_floats(sync_rows, "processing_time_ms")), _p50(_floats(async_rows, "processing_time_ms"))]
+    e2e_med = [_p50(_floats(sync_rows, "e2e_latency_ms")), _p50(_floats(async_rows, "e2e_latency_ms"))]
 
     ax.bar(x, qwait, 0.45, label="Queue Wait Time — P50 (ms)", color=ASYNC_COLOR)
     ax.bar(x, proc, 0.45, bottom=qwait, label="Finance Processing Time — P50 (ms)", color=OK_COLOR)
 
     for idx in range(2):
-        total = qwait[idx] + proc[idx]
-        ax.annotate(f"Tổng: {total:.1f} ms\n(Wait {qwait[idx]:.1f} + Proc {proc[idx]:.1f})",
-                    xy=(x[idx], total), xytext=(0, 5), textcoords="offset points",
-                    ha="center", va="bottom", fontsize=9, fontweight="bold")
+        bar_top = qwait[idx] + proc[idx]
+        ax.annotate(
+            f"Wait P50: {qwait[idx]:.1f} · Proc P50: {proc[idx]:.1f} ms\n(E2E P50 thực đo: {e2e_med[idx]:.1f} ms)",
+            xy=(x[idx], bar_top),
+            xytext=(0, 6),
+            textcoords="offset points",
+            ha="center",
+            va="bottom",
+            fontsize=8.8,
+            fontweight="bold",
+        )
 
     ax.set_ylabel("Thời gian trung vị P50 (ms)")
     ax.set_title(
@@ -149,8 +158,8 @@ def plot_chart1_and_2() -> None:
     )
     ax.set_xticks(x)
     ax.set_xticklabels(labels)
-    ax.legend()
-    ax.set_ylim(0, max(qwait[i] + proc[i] for i in range(2)) * 1.28)
+    ax.legend(loc="upper left")
+    ax.set_ylim(0, max(qwait[i] + proc[i] for i in range(2)) * 1.32)
     fig.tight_layout()
     fig.savefig(OUT_DIR / "chart2_latency_breakdown.png", dpi=300, bbox_inches="tight", pad_inches=0.18)
     plt.close(fig)
@@ -260,8 +269,8 @@ def plot_chart5_idempotency() -> None:
     deliveries = [len(logs_off), len(logs_on)]
     invoices = [len(inv_off), len(inv_on)]
 
-    b1 = ax.bar(x - w / 2, deliveries, w, label="Số lần Consumer nhận tin (At-least-once)", color=ASYNC_COLOR)
-    b2 = ax.bar(x + w / 2, invoices, w, label="Số hóa đơn tạo trong finance_db", color=[ERR_COLOR, OK_COLOR])
+    b1 = ax.bar(x - w / 2, deliveries, w, color=ASYNC_COLOR)
+    b2 = ax.bar(x + w / 2, invoices, w, color=[ERR_COLOR, OK_COLOR])
 
     for bars in (b1, b2):
         for bar in bars:
@@ -270,12 +279,20 @@ def plot_chart5_idempotency() -> None:
                         textcoords="offset points", ha="center", va="bottom", fontsize=11, fontweight="bold")
 
     ax.set_ylabel("Số lượng (bản ghi)")
-    ax.set_ylim(0, 3.0)
+    ax.set_ylim(0, 3.2)
     ax.set_yticks([0, 1, 2, 3])
     ax.set_xticks(x)
     ax.set_xticklabels(labels)
     ax.set_title("Biểu đồ 5: Tác động của Idempotency khi Consumer Crash trước ACK")
-    ax.legend()
+    ax.legend(
+        handles=[
+            Patch(facecolor=ASYNC_COLOR, label="Số lần Consumer nhận tin (At-least-once)"),
+            Patch(facecolor=ERR_COLOR, label="Hóa đơn tạo trong finance_db — TẮT Idempotency (bị trùng)"),
+            Patch(facecolor=OK_COLOR, label="Hóa đơn tạo trong finance_db — BẬT Idempotency (chuẩn 1 bản ghi)"),
+        ],
+        fontsize=9.2,
+        loc="upper right",
+    )
     fig.tight_layout()
     fig.savefig(OUT_DIR / "chart5_idempotency_comparison.png", dpi=300, bbox_inches="tight", pad_inches=0.18)
     plt.close(fig)

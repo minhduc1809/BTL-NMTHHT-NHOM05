@@ -337,6 +337,11 @@ def _merge_transactions(
             effective_status = fin_action or acad_status
 
         error_msg = row["error_message"] or (latest.error_detail if latest else None)
+        effective_retry_count = (
+            int(row["retry_count"] or 0)
+            if mode == "SYNC"
+            else (int(latest.retry_attempt) if latest is not None else int(row["retry_count"] or 0))
+        )
 
         merged.append(
             MergedTransactionRow(
@@ -351,7 +356,7 @@ def _merge_transactions(
                 finance_action=fin_action,
                 effective_status=effective_status,
                 redelivered=any_redelivered,
-                retry_count=int(row["retry_count"] or 0),
+                retry_count=effective_retry_count,
                 finance_attempts=len(entries),
                 http_status_code=row["http_status_code"],
                 error_code=row["error_code"],
@@ -382,7 +387,16 @@ def _merge_transactions(
         else:
             if api_ms is not None:
                 async_api_ms.append(api_ms)
-            if acad_status == "PUBLISH_FAILED" or fin_action == "VALIDATION_REJECTED":
+            latest_err_lower = (latest.error_detail or "").lower() if latest is not None else ""
+            is_transient_dlq = fin_action == "TRANSIENT_RETRY" and (
+                "max retries exceeded" in latest_err_lower
+                or "retry publish failed" in latest_err_lower
+            )
+            if (
+                acad_status == "PUBLISH_FAILED"
+                or fin_action == "VALIDATION_REJECTED"
+                or is_transient_dlq
+            ):
                 async_fail += 1
             elif fin_action in ("PROCESSED", "DUPLICATE_SKIPPED"):
                 async_ok += 1

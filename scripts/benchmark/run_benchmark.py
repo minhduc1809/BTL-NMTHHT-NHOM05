@@ -457,6 +457,7 @@ def main() -> None:
     parser.add_argument("--delay-ms", type=int, default=300)
     parser.add_argument("--baseline-count", type=int, default=20)
     parser.add_argument("--spike-count", type=int, default=150)
+    parser.add_argument("--count", type=int, default=None, help="Optional alias overriding count for the selected scenario")
     args = parser.parse_args()
 
     # Pre-flight health check
@@ -467,9 +468,11 @@ def main() -> None:
         sys.exit(1)
 
     if args.scenario in ("1", "all"):
-        asyncio.run(run_scenario_1(delay_ms=args.delay_ms, count=args.baseline_count))
+        b_cnt = args.count if (args.count is not None and args.scenario == "1") else args.baseline_count
+        asyncio.run(run_scenario_1(delay_ms=args.delay_ms, count=b_cnt))
     if args.scenario in ("4", "all"):
-        asyncio.run(run_scenario_4(delay_ms=args.delay_ms, count=args.spike_count))
+        s_cnt = args.count if (args.count is not None and args.scenario == "4") else args.spike_count
+        asyncio.run(run_scenario_4(delay_ms=args.delay_ms, count=s_cnt))
 
 
 if __name__ == "__main__":
