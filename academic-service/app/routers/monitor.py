@@ -1,8 +1,10 @@
-"""Monitor overview & CORS-free finance proxy endpoints (G3-12, CHK-04, CHK-08)."""
+"""Monitor overview, 1-click reset, CSV export & finance proxy endpoints (G3-12, G3-13)."""
 
 from __future__ import annotations
 
 import asyncio
+import csv
+import io
 import math
 from decimal import Decimal
 from typing import Any
@@ -12,9 +14,10 @@ from uuid import UUID
 import httpx
 from asyncpg import Pool
 from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
-from shared.logger import get_logger, utc_now
+from shared.logger import format_utc_iso, get_logger, utc_now
 from shared.schemas import (
     AcademicRuntimeConfig,
     FinanceInvoiceEntry,
@@ -22,12 +25,13 @@ from shared.schemas import (
     FinanceLogsOverviewResponse,
     FinanceRuntimeConfig,
     FinanceRuntimeConfigPatch,
+    ResetSummaryResponse,
     UtcDatetime,
 )
 
 from ..config import Settings, load_settings
 from ..db import get_pool
-from ..repository import get_runtime_config
+from ..repository import get_runtime_config, reset_academic_state
 from ..sync_client import get_http_client
 
 logger = get_logger("academic-service")
@@ -36,6 +40,7 @@ router = APIRouter(prefix="/monitor", tags=["monitor"])
 
 MONITOR_UPSTREAM_TIMEOUT_SEC = 0.4
 CONFIG_PROXY_TIMEOUT_SEC = 1.5
+RESET_UPSTREAM_TIMEOUT_SEC = 2.0
 RETRY_QUEUE_NAME = "tuition.retry"
 
 
@@ -126,6 +131,16 @@ class InvoicesProxyResponse(BaseModel):
     finance_online: bool
     invoices: list[FinanceInvoiceEntry] = Field(default_factory=list)
     warning: str | None = None
+
+
+class MonitorResetResponse(BaseModel):
+    timestamp: UtcDatetime
+    academic_reset: bool
+    academic_cleared_rows: int = 0
+    finance_reset: bool
+    finance_cleared_rows: int = 0
+    rabbitmq_purged: dict[str, str] = Field(default_factory=dict)
+    warnings: list[str] = Field(default_factory=list)
 
 
 def _rabbitmq_basic_auth(settings: Settings) -> tuple[str, str]:
@@ -574,3 +589,220 @@ async def proxy_list_invoices(
             invoices=[],
             warning=f"Finance API unavailable ({type(exc).__name__})",
         )
+
+
+async def _purge_rabbitmq_queue(
+    http_client: httpx.AsyncClient,
+    settings: Settings,
+    queue_name: str,
+) -> tuple[str, str, str | None]:
+    auth = _rabbitmq_basic_auth(settings)
+    encoded_queue = quote(queue_name, safe="")
+    url = f"{settings.rabbitmq_management_url}/api/queues/%2F/{encoded_queue}/contents"
+    try:
+        resp = await http_client.delete(
+            url,
+            auth=auth,
+            timeout=RESET_UPSTREAM_TIMEOUT_SEC,
+        )
+        if resp.status_code in (200, 204):
+            return queue_name, "purged", None
+        if resp.status_code in (401, 403):
+            return (
+                queue_name,
+                f"denied ({resp.status_code})",
+                f"RabbitMQ denied purge on {queue_name} (HTTP {resp.status_code} — widen read permission to ^tuition\\..*)",
+            )
+        return (
+            queue_name,
+            f"http_{resp.status_code}",
+            f"RabbitMQ purge on {queue_name} returned HTTP {resp.status_code}",
+        )
+    except Exception as exc:
+        return (
+            queue_name,
+            "unreachable",
+            f"RabbitMQ purge on {queue_name} failed ({type(exc).__name__})",
+        )
+
+
+async def _reset_finance_remote(
+    http_client: httpx.AsyncClient, settings: Settings
+) -> ResetSummaryResponse:
+    resp = await http_client.post(
+        f"{settings.finance_api_url}/api/reset",
+        timeout=RESET_UPSTREAM_TIMEOUT_SEC,
+    )
+    resp.raise_for_status()
+    return ResetSummaryResponse.model_validate(resp.json())
+
+
+@router.post("/reset", response_model=MonitorResetResponse)
+async def monitor_reset(
+    pool: Pool = Depends(get_pool),
+    http_client: httpx.AsyncClient = Depends(get_http_client),
+) -> MonitorResetResponse:
+    """1-Click environment reset: clear Academic DB, Finance DB & purge 3 RabbitMQ queues (G3-13, CHK-12)."""
+    settings = load_settings()
+    queue_names = (settings.rabbitmq_queue, RETRY_QUEUE_NAME, settings.rabbitmq_dlq)
+
+    # Purge queues first while Finance DB reset runs in parallel so old messages are not re-inserted
+    results = await asyncio.gather(
+        reset_academic_state(pool),
+        _reset_finance_remote(http_client, settings),
+        *(_purge_rabbitmq_queue(http_client, settings, q) for q in queue_names),
+        return_exceptions=True,
+    )
+
+    warnings: list[str] = []
+    acad_res, fin_res = results[0], results[1]
+    purge_results = results[2:]
+
+    if isinstance(acad_res, Exception):
+        academic_reset = False
+        academic_cleared = 0
+        warnings.append(f"academic_db reset failed: {acad_res}")
+    else:
+        academic_reset = True
+        academic_cleared = acad_res.cleared_rows
+
+    if isinstance(fin_res, Exception):
+        finance_reset = False
+        finance_cleared = 0
+        warnings.append(f"finance-api reset unavailable ({type(fin_res).__name__})")
+    else:
+        finance_reset = True
+        finance_cleared = fin_res.cleared_rows
+
+    purged_map: dict[str, str] = {}
+    for item in purge_results:
+        if isinstance(item, Exception):
+            warnings.append(f"RabbitMQ purge error: {item}")
+            continue
+        q_name, q_status, q_warn = item
+        purged_map[q_name] = q_status
+        if q_warn:
+            warnings.append(q_warn)
+
+    logger.info(
+        "monitor 1-click reset completed",
+        extra={
+            "event": "MONITOR_ENVIRONMENT_RESET",
+            "academic_cleared_rows": academic_cleared,
+            "finance_cleared_rows": finance_cleared,
+            "finance_reset": finance_reset,
+            "rabbitmq_purged": purged_map,
+        },
+    )
+
+    return MonitorResetResponse(
+        timestamp=utc_now(),
+        academic_reset=academic_reset,
+        academic_cleared_rows=academic_cleared,
+        finance_reset=finance_reset,
+        finance_cleared_rows=finance_cleared,
+        rabbitmq_purged=purged_map,
+        warnings=warnings,
+    )
+
+
+_CSV_HEADERS = [
+    "request_id",
+    "mode",
+    "student_id",
+    "student_name",
+    "semester",
+    "credits",
+    "amount",
+    "academic_status",
+    "finance_action",
+    "effective_status",
+    "redelivered",
+    "retry_count",
+    "finance_attempts",
+    "http_status_code",
+    "error_code",
+    "sent_at",
+    "response_received_at",
+    "broker_confirmed_at",
+    "received_at",
+    "processed_at",
+    "api_response_time_ms",
+    "queue_wait_time_ms",
+    "processing_time_ms",
+    "e2e_latency_ms",
+]
+
+
+def _fmt_ts(dt) -> str:
+    return "" if dt is None else format_utc_iso(dt)
+
+
+def _fmt_val(val) -> str:
+    return "" if val is None else str(val)
+
+
+@router.get("/export.csv")
+async def monitor_export_csv(
+    limit: int = Query(default=1000, ge=1, le=1000),
+    pool: Pool = Depends(get_pool),
+    http_client: httpx.AsyncClient = Depends(get_http_client),
+) -> StreamingResponse:
+    """Stream all merged transaction timestamps & 4 latency metrics as UTF-8 CSV (G3-13, CHK-12)."""
+    settings = load_settings()
+    overview = await build_overview(
+        pool=pool,
+        http_client=http_client,
+        settings=settings,
+        limit=limit,
+    )
+
+    def _row_generator():
+        buf = io.StringIO()
+        writer = csv.writer(buf, lineterminator="\n")
+        writer.writerow(_CSV_HEADERS)
+        yield buf.getvalue()
+        buf.seek(0)
+        buf.truncate(0)
+
+        for tx in overview.transactions:
+            writer.writerow(
+                [
+                    str(tx.request_id),
+                    tx.mode,
+                    tx.student_id,
+                    tx.student_name,
+                    tx.semester,
+                    tx.credits,
+                    f"{tx.amount:.2f}",
+                    tx.academic_status,
+                    _fmt_val(tx.finance_action),
+                    tx.effective_status,
+                    str(tx.redelivered),
+                    tx.retry_count,
+                    tx.finance_attempts,
+                    _fmt_val(tx.http_status_code),
+                    _fmt_val(tx.error_code),
+                    _fmt_ts(tx.sent_at),
+                    _fmt_ts(tx.response_received_at),
+                    _fmt_ts(tx.broker_confirmed_at),
+                    _fmt_ts(tx.received_at),
+                    _fmt_ts(tx.processed_at),
+                    _fmt_val(tx.api_response_time_ms),
+                    _fmt_val(tx.queue_wait_time_ms),
+                    _fmt_val(tx.processing_time_ms),
+                    _fmt_val(tx.e2e_latency_ms),
+                ]
+            )
+            yield buf.getvalue()
+            buf.seek(0)
+            buf.truncate(0)
+
+    return StreamingResponse(
+        _row_generator(),
+        media_type="text/csv; charset=utf-8",
+        headers={
+            "Content-Disposition": 'attachment; filename="tuition_metrics_export.csv"',
+            "Cache-Control": "no-store",
+        },
+    )
