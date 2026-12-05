@@ -191,23 +191,31 @@ python scripts/demo/annotate_demo.py          # -> demo_backup.mp4 (có khoanh �
 
 ### Khoanh đỏ vùng cần chú ý (bản `demo_backup.mp4`)
 
-[`annotate_demo.py`](../../scripts/demo/annotate_demo.py) vẽ **23 khung đỏ** lên đúng vùng trọng tâm của từng cảnh, bật/tắt theo mốc thời gian trong `demo_recording_cues.json`:
+Quy trình 2 bước, **không đặt toạ độ bằng mắt**:
+
+```bash
+python scripts/demo/detect_boxes.py    # dò khối UI trên chính frame -> demo_boxes.json
+python scripts/demo/annotate_demo.py   # vẽ 23 khung đỏ theo toạ độ đã dò
+```
+
+[`detect_boxes.py`](../../scripts/demo/detect_boxes.py) lấy 3 frame cho mỗi cảnh rồi nhận diện:
+**hàng đèn** (badge xanh/đỏ nhạt), **dải thẻ KPI** (khối trắng ở vùng trên), **bảng** (dòng tiêu đề có ≥ 8 cụm chữ = 8+ cột), **hai nút gửi** (màu xanh/cam), **banner** (vàng nhạt), **cột `Queue Wait`** (theo tỉ lệ trong bảng). Lấy hợp của 3 frame để khung phủ trọn cảnh.
 
 | Cảnh | Vùng được khoanh |
 | :--- | :--- |
-| S1 | Hàng đèn trạng thái (Academic / Finance / RabbitMQ / Consumers) + dải 6 thẻ KPI |
-| S2 | Hai nút **Gửi SYNC / Gửi ASYNC** + header bảng & dòng kết quả đầu tiên |
+| S1 | Hàng đèn trạng thái + dải 6 thẻ KPI |
+| S2 | Hai nút **Gửi SYNC / Gửi ASYNC** + tiêu đề bảng & dòng kết quả đầu |
 | S3 | Hai nút gửi + dòng `ASYNC 202 QUEUED` |
-| S4 | Toàn bảng + **cột `Queue Wait`** (giá trị tăng dần `426 → 3440 ms`) |
+| S4 | Toàn bảng + **cột `Queue Wait`** (giá trị tăng `5426 → 3407 ms`) |
 | S5 | Hàng đèn (Finance đỏ) + banner *Graceful Fallback* + dòng `504` |
 | S6 | Dải KPI (`QUEUE READY = 10`) + vùng bảng các dòng `QUEUED` |
 | S7 | Dải KPI (`READY → 0`) + dòng `PROCESSED` |
-| S8 | Dải KPI (`DLQ = 2`) + 2 dòng `VALIDATION_REJECTED` |
-| S9 | Dải KPI (`HÓA ĐƠN +2`, `Crash: 1`) + dòng `REDELIVERED` |
+| S8 | Dải KPI (`DLQ = 2`) + vùng bảng chứa 2 dòng `VALIDATION_REJECTED` |
+| S9 | Dải KPI (`HÓA ĐƠN`, `Crash: 1`) + dòng `REDELIVERED` |
 | S10 | Dải KPI (`Chặn lặp: 1`) + dòng `DUPLICATE_SKIPPED` |
 | S11 | Dải KPI tổng hợp + toàn bảng log |
 
-> **Vì sao dùng "dải KPI" thay vì khoanh từng thẻ:** grid 6 thẻ của Dashboard là *responsive* — độ rộng thẻ thay đổi giữa các cảnh (5 thẻ hẹp + 1 thẻ rộng, hoặc 6 thẻ đều). Khoanh cả dải luôn đúng chỗ, tránh khung lệch khi layout đổi.
+> **Vì sao phải dò:** grid 6 thẻ KPI của Dashboard là *responsive* (5 thẻ hẹp + 1 thẻ rộng ở cảnh này, 6 thẻ đều ở cảnh khác) và banner fallback đẩy toàn bộ nội dung xuống ~40 px, nên toạ độ cố định luôn lệch ở một số cảnh. Toạ độ dò được lưu ở [`demo_boxes.json`](./demo_boxes.json) — muốn chỉnh tay thì sửa file đó rồi chạy lại `annotate_demo.py` (không cần quay lại).
 
 
 > Lưu ý kỹ thuật: `gdigrab` phải khai báo `-video_size` đúng **độ phân giải vật lý** (máy này 2880×1800, Windows báo logic 2560×1440). Nếu bỏ tham số này, ffmpeg cắt mất một dải màn hình và video ra 1920×636 — script đã xử lý bằng `crop` + `scale` về đúng 1080p.

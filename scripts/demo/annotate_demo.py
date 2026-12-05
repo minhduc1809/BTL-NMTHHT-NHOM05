@@ -73,6 +73,7 @@ def main() -> int:
     parser.add_argument("--input", default=str(DEMO_DIR / "demo_backup_clean.mp4"))
     parser.add_argument("--output", default=str(DEMO_DIR / "demo_backup.mp4"))
     parser.add_argument("--cues", default=str(DEMO_DIR / "demo_recording_cues.json"))
+    parser.add_argument("--boxes", default=str(DEMO_DIR / "demo_boxes.json"))
     parser.add_argument("--thickness", type=int, default=4)
     parser.add_argument("--color", default="red@0.95")
     parser.add_argument("--crf", type=int, default=20)
@@ -84,10 +85,21 @@ def main() -> int:
     if not src.exists():
         raise SystemExit(f"input video not found: {src}")
 
+    detected: dict[str, dict] = {}
+    boxes_path = Path(args.boxes)
+    if boxes_path.exists():
+        detected = json.loads(boxes_path.read_text(encoding="utf-8"))
+        print(f"[annotate] dùng toạ độ dò tự động: {boxes_path.name}")
+
     chain: list[str] = []
     total = 0
     for cue in cues:
-        boxes = SCENE_BOXES.get(int(cue["index"]), [])
+        idx = str(cue["index"])
+        if idx in detected:
+            raw_boxes = list(detected[idx]["boxes"].values())
+            boxes = [(b[0], b[1], b[2] - b[0], b[3] - b[1]) for b in raw_boxes]
+        else:
+            boxes = SCENE_BOXES.get(int(cue["index"]), [])
         start, end = float(cue["start_s"]), float(cue["end_s"])
         for (x, y, w, h) in boxes:
             chain.append(
