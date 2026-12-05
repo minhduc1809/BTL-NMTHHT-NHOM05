@@ -109,10 +109,8 @@ def _harmonize_chapters() -> str:
 
     # Editorial harmonization for Chapter 3
     c3 = c3.replace("(`backoff = 0.2s`)", "(`backoff = 0.15s`)")
-    c3 = c3.replace(
-        "### 3.3.2. Năm chốt chặn kỹ thuật đảm bảo không mất và không kẹt tin",
-        "### 3.3.2. Bốn chốt chặn kỹ thuật đảm bảo không mất và không kẹt tin",
-    )
+    # (removed) the chapter now really has five chốt chặn; the old rule that
+    # rewrote "Năm" -> "Bốn" made the heading disagree with the numbered list.
     c3 = c3.replace(
         "qua công cụ [`scripts/export_openapi.py`](../../scripts/export_openapi.py).",
         "qua công cụ [`scripts/export_openapi.py`](../../scripts/export_openapi.py) `[11]`.",
