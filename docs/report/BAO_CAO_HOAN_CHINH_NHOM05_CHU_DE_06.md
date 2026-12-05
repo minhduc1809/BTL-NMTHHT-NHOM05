@@ -2,7 +2,7 @@
 
 - **Chủ đề 06:** *So sánh tích hợp đồng bộ (REST API) và bất đồng bộ (RabbitMQ) thông qua Middleware*
 - **Bài toán thực nghiệm:** *Truyền yêu cầu tạo khoản học phí từ phân hệ Đào tạo (`Academic Service`) sang phân hệ Tài chính (`Finance Service`)*
-- **Nhóm thực hiện:** **Nhóm 05** (Linh — System Architect & Academic Service · Phúc — Middleware RabbitMQ & Finance Service · Đức — Dashboard, QA Testing, Benchmark & Báo cáo)
+- **Nhóm thực hiện:** **Nhóm 05** (Vũ Thị Diệu Linh – `B24DCCC181` · Đoàn Vũ Phúc – `B24DCCC226` · Trần Lê Minh Đức – `B24DCCC073`)
 - **Quy mô thực nghiệm:** 6 Docker Containers · 8 Kịch bản đối chứng · 549 Giao dịch định lượng (`request_id` truy vết 1–1) · 42/42 Kiểm thử tự động PASS · 15/15 Checklist Kỹ thuật PASS
 
 

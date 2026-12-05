@@ -301,26 +301,26 @@ function buildDeck() {
       line: { color: C.BLUE, width: 0 },
     });
 
-    // PTIT Logo in clean white framed badge top-right
+    // PTIT Logo in clean white framed badge top-right (preserves 4.11:5.21 aspect ratio)
     if (fs.existsSync(LOGO_PTIT)) {
       s.addShape("rect", {
-        x: 11.2,
-        y: 0.45,
-        w: 1.55,
-        h: 1.55,
+        x: 11.35,
+        y: 0.42,
+        w: 1.42,
+        h: 1.72,
         fill: { color: C.WHITE },
         line: { color: C.BORDER, width: 1 },
       });
       s.addImage({
         path: LOGO_PTIT,
-        x: 11.3,
-        y: 0.55,
-        w: 1.35,
-        h: 1.35,
+        x: 11.48,
+        y: 0.52,
+        w: 1.16,
+        h: 1.48,
       });
     }
 
-    s.addText("HỌC VIỆN CÔNG NGHỆ BƯU CHÍNH VIỄN THÔNG · KHOA CNTT 1", {
+    s.addText("HỌC VIỆN CÔNG NGHỆ BƯU CHÍNH VIỄN THÔNG · VIỆN KHKT BƯU ĐIỆN", {
       x: 0.8,
       y: 0.62,
       w: 9.8,
@@ -400,7 +400,7 @@ function buildDeck() {
     const strip = [
       { k: "6 CONTAINERS · 8 KỊCH BẢN", v: "549 giao dịch định lượng truy vết 1–1 bằng request_id" },
       { k: "42/42 PYTEST · 15/15 CHK", v: "18/18 Smoke Test · 39 offline + 3 Live E2E PASS" },
-      { k: "NHÓM 05 THỰC HIỆN", v: "Linh (Architect/Academic) · Phúc (RabbitMQ/Finance) · Đức (Monitor/QA/Benchmark)" },
+      { k: "NHÓM 05 THỰC HIỆN", v: "Vũ Thị Diệu Linh (B24DCCC181) · Đoàn Vũ Phúc (B24DCCC226) · Trần Lê Minh Đức (B24DCCC073)" },
     ];
     strip.forEach((item, i) => {
       const bx = 0.8 + i * 4.02;
