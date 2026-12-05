@@ -81,6 +81,9 @@ KEYWORDS_TEXT = (
     "Lũy đẳng (Idempotent Consumer); Chịu lỗi và Dead Letter Queue (DLQ)."
 )
 
+GITHUB_REPO_URL = "https://github.com/minhduc1809/BTL-NMTHHT-NHOM05"
+DEMO_VIDEO_URL = "https://drive.google.com/drive/folders/1R75f07T4eyv-MnVAMmO7hXM0Plv3I5NM?usp=drive_link"
+
 ABBREVIATIONS_ROWS = [
     ("ACK / NACK", "Acknowledgement / Negative Acknowledgement — Xác nhận / Từ chối xử lý thông điệp AMQP"),
     ("AMQP", "Advanced Message Queuing Protocol — Giao thức hàng đợi thông điệp nâng cao (0-9-1)"),
@@ -217,6 +220,7 @@ def _harmonize_chapters() -> str:
 
 - **Chủ đề 06:** *So sánh tích hợp đồng bộ (REST API) và bất đồng bộ (RabbitMQ) thông qua Middleware*
 - **Bài toán thực nghiệm:** *Truyền yêu cầu tạo khoản học phí từ phân hệ Đào tạo (`Academic Service`) sang phân hệ Tài chính (`Finance Service`)*
+- **Giảng viên hướng dẫn:** Nguyễn Huy Trung
 - **Nhóm thực hiện:** **Nhóm 05** (Vũ Thị Diệu Linh – `B24DCCC181` · Đoàn Vũ Phúc – `B24DCCC226` · Trần Lê Minh Đức – `B24DCCC073`)
 - **Quy mô thực nghiệm:** 6 Docker Containers · 8 Kịch bản đối chứng · 549 Giao dịch định lượng (`request_id` truy vết 1–1) · 42/42 Kiểm thử tự động đạt chuẩn
 """
@@ -224,6 +228,8 @@ def _harmonize_chapters() -> str:
         "## TÓM TẮT\n\n"
         f"{ABSTRACT_TEXT}\n\n"
         f"**Từ khóa:** *{KEYWORDS_TEXT}*\n\n"
+        f"**Mã nguồn GitHub:** {GITHUB_REPO_URL}  \n"
+        f"**Video Demo dự phòng (Google Drive):** {DEMO_VIDEO_URL}\n\n"
         "## DANH MỤC TỪ VIẾT TẮT\n\n"
         "| Từ viết tắt | Giải thích đầy đủ |\n"
         "| :--- | :--- |\n"
@@ -667,6 +673,7 @@ def build_docx(blocks: list[tuple[str, object]], tmp_dir: Path) -> None:
 
     # Borderless centered 2-column group info table (matches PTIT cover template)
     cover_rows_data = [
+        ("Giảng viên hướng dẫn:", "Nguyễn Huy Trung"),
         ("Nhóm / Chủ đề:", "Nhóm 05 – Chủ đề 06"),
         ("Bài toán thực nghiệm:", "Academic ↔ Finance (6 Docker Containers)"),
         ("Kiến trúc & Academic:", "Vũ Thị Diệu Linh – B24DCCC181"),
@@ -702,7 +709,7 @@ def build_docx(blocks: list[tuple[str, object]], tmp_dir: Path) -> None:
             r.font.size = Pt(13)
             r.bold = c_i == 0
 
-    _add_cover_p("HÀ NỘI – 2026", 13, bold=True, sb=58, sa=0)
+    _add_cover_p("HÀ NỘI – 2026", 13, bold=True, sb=42, sa=0)
 
     doc.add_page_break()
 
@@ -716,8 +723,18 @@ def build_docx(blocks: list[tuple[str, object]], tmp_dir: Path) -> None:
 
     p_kw = doc.add_paragraph()
     p_kw.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
-    p_kw.paragraph_format.space_after = Pt(14)
+    p_kw.paragraph_format.space_after = Pt(6)
     _add_docx_runs(p_kw, f"**Từ khóa:** *{KEYWORDS_TEXT}*", base_size_pt=11.5)
+
+    p_links = doc.add_paragraph()
+    p_links.alignment = WD_ALIGN_PARAGRAPH.LEFT
+    p_links.paragraph_format.space_after = Pt(12)
+    _add_docx_runs(
+        p_links,
+        f"**Mã nguồn GitHub:** {GITHUB_REPO_URL}\n**Video Demo thực nghiệm:** {DEMO_VIDEO_URL}",
+        base_size_pt=10.5,
+        base_color=RGBColor(0x1F, 0x4E, 0x79),
+    )
 
     abb_h = doc.add_paragraph("DANH MỤC TỪ VIẾT TẮT", style="Heading 1")
     abb_h.paragraph_format.space_before = Pt(6)
@@ -1181,6 +1198,7 @@ def build_pdf(blocks: list[tuple[str, object]], tmp_dir: Path) -> int:
     cov_lbl_st = ParagraphStyle("CovLbl", fontName="TimesVN-Bold", fontSize=13.0, leading=18.5, textColor=colors.black)
     cov_val_st = ParagraphStyle("CovVal", fontName="TimesVN", fontSize=13.0, leading=18.5, textColor=colors.black)
     cov_data = [
+        [RLParagraph("Giảng viên hướng dẫn:", cov_lbl_st), RLParagraph("Nguyễn Huy Trung", cov_val_st)],
         [RLParagraph("Nhóm / Chủ đề:", cov_lbl_st), RLParagraph("Nhóm 05 – Chủ đề 06", cov_val_st)],
         [RLParagraph("Bài toán thực nghiệm:", cov_lbl_st), RLParagraph("Academic ↔ Finance (6 Docker Containers)", cov_val_st)],
         [RLParagraph("Kiến trúc &amp; Academic:", cov_lbl_st), RLParagraph("Vũ Thị Diệu Linh – B24DCCC181", cov_val_st)],
@@ -1201,7 +1219,7 @@ def build_pdf(blocks: list[tuple[str, object]], tmp_dir: Path) -> int:
         )
     )
     story.append(cov_tbl)
-    story.append(Spacer(1, 2.2 * cm))
+    story.append(Spacer(1, 1.5 * cm))
     story.append(
         RLParagraph(
             "<b>HÀ NỘI – 2026</b>",
@@ -1217,7 +1235,14 @@ def build_pdf(blocks: list[tuple[str, object]], tmp_dir: Path) -> int:
     story.append(
         RLParagraph(
             f"<b>Từ khóa:</b> <i>{html.escape(KEYWORDS_TEXT)}</i>",
-            ParagraphStyle("KwVN", parent=st_body, spaceBefore=4, spaceAfter=12),
+            ParagraphStyle("KwVN", parent=st_body, spaceBefore=4, spaceAfter=6),
+        )
+    )
+    story.append(
+        RLParagraph(
+            f'<b>Mã nguồn GitHub:</b> <a href="{GITHUB_REPO_URL}" color="#1F4E79"><u>{GITHUB_REPO_URL}</u></a><br/>'
+            f'<b>Video Demo thực nghiệm:</b> <a href="{DEMO_VIDEO_URL}" color="#1F4E79"><u>{DEMO_VIDEO_URL}</u></a>',
+            ParagraphStyle("LinksVN", parent=st_body, fontSize=10.0, leading=14.5, alignment=TA_LEFT, spaceBefore=0, spaceAfter=10),
         )
     )
 

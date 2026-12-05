@@ -2,6 +2,7 @@
 
 - **Chủ đề 06:** *So sánh tích hợp đồng bộ (REST API) và bất đồng bộ (RabbitMQ) thông qua Middleware*
 - **Bài toán thực nghiệm:** *Truyền yêu cầu tạo khoản học phí từ phân hệ Đào tạo (`Academic Service`) sang phân hệ Tài chính (`Finance Service`)*
+- **Giảng viên hướng dẫn:** Nguyễn Huy Trung
 - **Nhóm thực hiện:** **Nhóm 05** (Vũ Thị Diệu Linh – `B24DCCC181` · Đoàn Vũ Phúc – `B24DCCC226` · Trần Lê Minh Đức – `B24DCCC073`)
 - **Quy mô thực nghiệm:** 6 Docker Containers · 8 Kịch bản đối chứng · 549 Giao dịch định lượng (`request_id` truy vết 1–1) · 42/42 Kiểm thử tự động đạt chuẩn
 
@@ -12,6 +13,9 @@
 Báo cáo này trình bày nghiên cứu lý thuyết và đánh giá thực nghiệm đối chứng giữa hai mô hình tích hợp hệ thống phân tán phổ biến: tích hợp đồng bộ qua REST API và tích hợp bất đồng bộ qua Message-Oriented Middleware (RabbitMQ/AMQP), trên bài toán thực tế truyền yêu cầu tạo khoản học phí từ phân hệ Đào tạo (Academic Service) sang phân hệ Tài chính (Finance Service). Nhóm thực hiện xây dựng hạ tầng thực nghiệm gồm 6 Docker Containers độc lập (Python FastAPI, PostgreSQL 16, RabbitMQ 3.13) theo kiến trúc Database-per-Service, đồng bộ mốc thời gian UTC nhằm tách bạch 4 chỉ số độ trễ (API Response Time, Queue Wait Time, Processing Time, End-to-End Latency) qua 8 kịch bản đối chứng với 549 giao dịch có truy vết request_id 1–1 cùng 42/42 kiểm thử tự động đạt chuẩn. Kết quả thực nghiệm chứng minh tích hợp bất đồng bộ rút ngắn thời gian phản hồi API (trung vị P50) gấp ~72 lần ở tải cơ sở (4,31 ms so với 310,41 ms, độ trễ Finance 300 ms) và giữ độ trễ phản hồi P95 dưới tải đột biến 150 yêu cầu đồng thời chỉ 249,81 ms (P50 229,34 ms) — nhanh hơn 1,96 lần so với REST không retry (488,63 ms) và 4,90 lần so với REST bật sync_retry 2 lần (1.223,38 ms). Khi phân hệ Tài chính ngừng hoạt động (Kịch bản 2), REST thất bại 10/10 trong pha downtime trong khi RabbitMQ tiếp nhận và tự động xử lý hoàn tất 10/10 (100%); khi khởi động lại RabbitMQ ~20,6 giây (Kịch bản 3), cấu hình bền vững bảo toàn nguyên vẹn 10/10 thông điệp. Bên cạnh đó, thực nghiệm cũng định lượng khách quan các đánh đổi bắt buộc của kiến trúc hàng đợi: hiện tượng tạo 2 hóa đơn trùng theo ngữ nghĩa At-least-once khi consumer gặp sự cố trước bước ACK (triệt tiêu hoàn toàn bằng bảng khóa processed_requests nguyên tử với chi phí dưới 1 ms), cách ly Poison Message qua Dead Letter Queue (tuition.dlq), và rủi ro điểm lỗi đơn (SPOF) khi chính RabbitMQ ngừng hoạt động (5/5 Async trả 503 PUBLISH_FAILED trong khi 2/2 Sync vẫn hoàn tất 200 OK sau 325,75 ms). Từ đó, báo cáo đề xuất Ma trận quyết định lựa chọn kiến trúc (Sync, Async, Hybrid) cùng lộ trình nâng cấp Production với Transactional Outbox Pattern và Quorum Queues.
 
 **Từ khóa:** *Tích hợp hệ thống (System Integration); REST API đồng bộ; RabbitMQ bất đồng bộ (MOM); Lũy đẳng (Idempotent Consumer); Chịu lỗi và Dead Letter Queue (DLQ).*
+
+**Mã nguồn GitHub:** https://github.com/minhduc1809/BTL-NMTHHT-NHOM05 
+**Video Demo dự phòng (Google Drive):** https://drive.google.com/drive/folders/1R75f07T4eyv-MnVAMmO7hXM0Plv3I5NM?usp=drive_link
 
 ## DANH MỤC TỪ VIẾT TẮT
 
