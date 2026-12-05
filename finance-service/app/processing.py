@@ -172,10 +172,11 @@ async def record_error_outcome(
     """Persist a rejection/retry audit row without creating an invoice."""
     effective_processed_at = processed_at or received_at
     processing_ms = calc_duration_ms(received_at, effective_processed_at)
+    # G1-08: nhanh SYNC khong di qua hang doi MOM nen queue_wait luon 0.0, ke ca dong loi.
     queue_wait_ms = (
         None
         if sent_at is None
-        else calc_duration_ms(sent_at, received_at)
+        else (0.0 if channel == "SYNC" else calc_duration_ms(sent_at, received_at))
     )
     e2e_ms = (
         None
