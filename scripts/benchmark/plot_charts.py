@@ -52,6 +52,14 @@ def _avg(vals: list[float]) -> float:
     return sum(vals) / len(vals) if vals else 0.0
 
 
+def _p50(vals: list[float]) -> float:
+    if not vals:
+        return 0.0
+    s = sorted(vals)
+    idx = max(0, min(len(s) - 1, math.ceil(0.50 * len(s)) - 1))
+    return s[idx]
+
+
 def _p95(vals: list[float]) -> float:
     if not vals:
         return 0.0
@@ -71,7 +79,7 @@ def _setup_style() -> None:
             "grid.linestyle": "--",
             "grid.alpha": 0.8,
             "font.size": 10.5,
-            "axes.titlesize": 12.5,
+            "axes.titlesize": 11.5,
             "axes.titleweight": "bold",
         }
     )
@@ -92,11 +100,11 @@ def plot_chart1_and_2() -> None:
     x = np.arange(len(labels))
     w = 0.34
 
-    api_avgs = [_avg(_floats(sync_rows, "api_response_time_ms")), _avg(_floats(async_rows, "api_response_time_ms"))]
-    e2e_avgs = [_avg(_floats(sync_rows, "e2e_latency_ms")), _avg(_floats(async_rows, "e2e_latency_ms"))]
+    api_vals = [_p50(_floats(sync_rows, "api_response_time_ms")), _p50(_floats(async_rows, "api_response_time_ms"))]
+    e2e_vals = [_p50(_floats(sync_rows, "e2e_latency_ms")), _p50(_floats(async_rows, "e2e_latency_ms"))]
 
-    b1 = ax.bar(x - w / 2, api_avgs, w, label="API Response Time (ms)", color=SYNC_COLOR)
-    b2 = ax.bar(x + w / 2, e2e_avgs, w, label="End-to-End Latency (ms)", color=ASYNC_COLOR)
+    b1 = ax.bar(x - w / 2, api_vals, w, label="API Response Time — P50 (ms)", color=SYNC_COLOR)
+    b2 = ax.bar(x + w / 2, e2e_vals, w, label="End-to-End Latency — P50 (ms)", color=ASYNC_COLOR)
 
     for bars in (b1, b2):
         for bar in bars:
@@ -104,24 +112,28 @@ def plot_chart1_and_2() -> None:
             ax.annotate(f"{h:.1f} ms", xy=(bar.get_x() + bar.get_width() / 2, h), xytext=(0, 4),
                         textcoords="offset points", ha="center", va="bottom", fontsize=9.5, fontweight="bold")
 
-    ax.set_ylabel("Độ trễ trung bình (ms)")
-    ax.set_title("Biểu đồ 1: So sánh API Response Time vs End-to-End Latency (Kịch bản 1 — Delay 300ms)")
+    ax.set_ylabel("Độ trễ trung vị P50 (ms)")
+    ax.set_title(
+        "Biểu đồ 1: So sánh API Response Time và End-to-End Latency\n"
+        "(Kịch bản 1 — Baseline, Delay Finance 300ms)",
+        pad=10,
+    )
     ax.set_xticks(x)
     ax.set_xticklabels(labels)
     ax.legend()
-    ax.set_ylim(0, max(api_avgs + e2e_avgs) * 1.25)
+    ax.set_ylim(0, max(api_vals + e2e_vals) * 1.25)
     fig.tight_layout()
-    fig.savefig(OUT_DIR / "chart1_response_vs_e2e.png", dpi=300)
+    fig.savefig(OUT_DIR / "chart1_response_vs_e2e.png", dpi=300, bbox_inches="tight", pad_inches=0.18)
     plt.close(fig)
     print("Generated chart1_response_vs_e2e.png")
 
-    # Chart 2: Latency Breakdown (Queue Wait vs Processing Time)
+    # Chart 2: Latency Breakdown (Queue Wait vs Processing Time — P50)
     fig, ax = plt.subplots(figsize=(8.2, 4.8), dpi=300)
-    qwait = [_avg(_floats(sync_rows, "queue_wait_time_ms")), _avg(_floats(async_rows, "queue_wait_time_ms"))]
-    proc = [_avg(_floats(sync_rows, "processing_time_ms")), _avg(_floats(async_rows, "processing_time_ms"))]
+    qwait = [_p50(_floats(sync_rows, "queue_wait_time_ms")), _p50(_floats(async_rows, "queue_wait_time_ms"))]
+    proc = [_p50(_floats(sync_rows, "processing_time_ms")), _p50(_floats(async_rows, "processing_time_ms"))]
 
-    ax.bar(x, qwait, 0.45, label="Queue Wait Time (ms)", color=ASYNC_COLOR)
-    ax.bar(x, proc, 0.45, bottom=qwait, label="Finance Processing Time (ms)", color=OK_COLOR)
+    ax.bar(x, qwait, 0.45, label="Queue Wait Time — P50 (ms)", color=ASYNC_COLOR)
+    ax.bar(x, proc, 0.45, bottom=qwait, label="Finance Processing Time — P50 (ms)", color=OK_COLOR)
 
     for idx in range(2):
         total = qwait[idx] + proc[idx]
@@ -129,14 +141,18 @@ def plot_chart1_and_2() -> None:
                     xy=(x[idx], total), xytext=(0, 5), textcoords="offset points",
                     ha="center", va="bottom", fontsize=9, fontweight="bold")
 
-    ax.set_ylabel("Thời gian (ms)")
-    ax.set_title("Biểu đồ 2: Phân rã Thời gian chờ hàng đợi (Queue Wait) vs Xử lý (Processing)")
+    ax.set_ylabel("Thời gian trung vị P50 (ms)")
+    ax.set_title(
+        "Biểu đồ 2: Phân rã Thời gian chờ hàng đợi (Queue Wait)\n"
+        "và Thời gian xử lý Finance (Processing Time)",
+        pad=10,
+    )
     ax.set_xticks(x)
     ax.set_xticklabels(labels)
     ax.legend()
     ax.set_ylim(0, max(qwait[i] + proc[i] for i in range(2)) * 1.28)
     fig.tight_layout()
-    fig.savefig(OUT_DIR / "chart2_latency_breakdown.png", dpi=300)
+    fig.savefig(OUT_DIR / "chart2_latency_breakdown.png", dpi=300, bbox_inches="tight", pad_inches=0.18)
     plt.close(fig)
     print("Generated chart2_latency_breakdown.png")
 
@@ -166,9 +182,13 @@ def plot_chart3_downtime() -> None:
 
     ax.set_ylabel("Tỷ lệ thành công (%)")
     ax.set_ylim(0, 118)
-    ax.set_title("Biểu đồ 3: Tỷ lệ thành công khi Finance gián đoạn & khôi phục (Kịch bản 2 — 10 req/kênh)")
+    ax.set_title(
+        "Biểu đồ 3: Tỷ lệ thành công khi Finance gián đoạn & khôi phục\n"
+        "(Kịch bản 2 — 10 request/kênh)",
+        pad=10,
+    )
     fig.tight_layout()
-    fig.savefig(OUT_DIR / "chart3_downtime_success_rate.png", dpi=300)
+    fig.savefig(OUT_DIR / "chart3_downtime_success_rate.png", dpi=300, bbox_inches="tight", pad_inches=0.18)
     plt.close(fig)
     print("Generated chart3_downtime_success_rate.png")
 
@@ -218,7 +238,7 @@ def plot_chart4_spike() -> None:
 
     fig.suptitle("Biểu đồ 4: Hiệu năng dưới Tải đột biến 150 Request đồng thời (Kịch bản 4)", fontweight="bold")
     fig.tight_layout()
-    fig.savefig(OUT_DIR / "chart4_spike_load_150.png", dpi=300)
+    fig.savefig(OUT_DIR / "chart4_spike_load_150.png", dpi=300, bbox_inches="tight", pad_inches=0.18)
     plt.close(fig)
     print("Generated chart4_spike_load_150.png")
 
@@ -257,7 +277,7 @@ def plot_chart5_idempotency() -> None:
     ax.set_title("Biểu đồ 5: Tác động của Idempotency khi Consumer Crash trước ACK")
     ax.legend()
     fig.tight_layout()
-    fig.savefig(OUT_DIR / "chart5_idempotency_comparison.png", dpi=300)
+    fig.savefig(OUT_DIR / "chart5_idempotency_comparison.png", dpi=300, bbox_inches="tight", pad_inches=0.18)
     plt.close(fig)
     print("Generated chart5_idempotency_comparison.png")
 

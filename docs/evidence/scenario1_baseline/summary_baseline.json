@@ -1,0 +1,80 @@
+[
+  {
+    "phase": "1_baseline_sync",
+    "mode": "SYNC",
+    "total": 20,
+    "accepted": 20,
+    "succeeded": 20,
+    "failed": 0,
+    "success_rate_pct": 100.0,
+    "timeout_count": 0,
+    "connection_refused_count": 0,
+    "api_response_time_ms": {
+      "avg": 558.011,
+      "min": 0.0,
+      "max": 5875.414,
+      "p50": 310.407,
+      "p95": 314.365
+    },
+    "queue_wait_time_ms": {
+      "avg": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "p50": 0.0,
+      "p95": 0.0
+    },
+    "processing_time_ms": {
+      "avg": 564.162,
+      "min": 0.0,
+      "max": 5866.157,
+      "p50": 300.806,
+      "p95": 301.717
+    },
+    "e2e_latency_ms": {
+      "avg": 558.011,
+      "min": 0.0,
+      "max": 5875.414,
+      "p50": 310.407,
+      "p95": 314.365
+    }
+  },
+  {
+    "phase": "2_baseline_async",
+    "mode": "ASYNC",
+    "total": 20,
+    "accepted": 20,
+    "succeeded": 20,
+    "failed": 0,
+    "success_rate_pct": 100.0,
+    "timeout_count": 0,
+    "connection_refused_count": 0,
+    "api_response_time_ms": {
+      "avg": 4.991,
+      "min": 3.388,
+      "max": 13.85,
+      "p50": 4.311,
+      "p95": 5.954
+    },
+    "queue_wait_time_ms": {
+      "avg": 3064.13,
+      "min": 4.858,
+      "max": 7630.565,
+      "p50": 2941.985,
+      "p95": 5547.583
+    },
+    "processing_time_ms": {
+      "avg": 286.299,
+      "min": 0.0,
+      "max": 303.479,
+      "p50": 301.22,
+      "p95": 301.513
+    },
+    "e2e_latency_ms": {
+      "avg": 3086.923,
+      "min": 306.255,
+      "max": 5848.756,
+      "p50": 2949.376,
+      "p95": 5565.42
+    }
+  }
+]

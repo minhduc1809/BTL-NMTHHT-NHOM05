@@ -1,0 +1,119 @@
+[
+  {
+    "phase": "1_spike_sync_no_retry",
+    "mode": "SYNC",
+    "total": 150,
+    "accepted": 150,
+    "succeeded": 150,
+    "failed": 0,
+    "success_rate_pct": 100.0,
+    "timeout_count": 0,
+    "connection_refused_count": 0,
+    "api_response_time_ms": {
+      "avg": 409.048,
+      "min": 330.671,
+      "max": 513.11,
+      "p50": 403.436,
+      "p95": 488.631
+    },
+    "queue_wait_time_ms": {
+      "avg": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "p50": 0.0,
+      "p95": 0.0
+    },
+    "processing_time_ms": {
+      "avg": 301.007,
+      "min": 299.69,
+      "max": 309.156,
+      "p50": 300.877,
+      "p95": 302.715
+    },
+    "e2e_latency_ms": {
+      "avg": 409.048,
+      "min": 330.671,
+      "max": 513.11,
+      "p50": 403.436,
+      "p95": 488.631
+    }
+  },
+  {
+    "phase": "2_spike_sync_retry_2x",
+    "mode": "SYNC",
+    "total": 150,
+    "accepted": 150,
+    "succeeded": 150,
+    "failed": 0,
+    "success_rate_pct": 100.0,
+    "timeout_count": 0,
+    "connection_refused_count": 0,
+    "api_response_time_ms": {
+      "avg": 713.525,
+      "min": 355.239,
+      "max": 1378.763,
+      "p50": 677.671,
+      "p95": 1223.384
+    },
+    "queue_wait_time_ms": {
+      "avg": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "p50": 0.0,
+      "p95": 0.0
+    },
+    "processing_time_ms": {
+      "avg": 304.217,
+      "min": 299.682,
+      "max": 333.47,
+      "p50": 301.067,
+      "p95": 316.867
+    },
+    "e2e_latency_ms": {
+      "avg": 713.525,
+      "min": 355.239,
+      "max": 1378.763,
+      "p50": 677.671,
+      "p95": 1223.384
+    }
+  },
+  {
+    "phase": "3_spike_async_mq",
+    "mode": "ASYNC",
+    "total": 150,
+    "accepted": 150,
+    "succeeded": 150,
+    "failed": 0,
+    "success_rate_pct": 100.0,
+    "timeout_count": 0,
+    "connection_refused_count": 0,
+    "api_response_time_ms": {
+      "avg": 197.295,
+      "min": 24.461,
+      "max": 253.334,
+      "p50": 229.338,
+      "p95": 249.813
+    },
+    "queue_wait_time_ms": {
+      "avg": 23041.802,
+      "min": 17.876,
+      "max": 47858.401,
+      "p50": 22911.713,
+      "p95": 43506.989
+    },
+    "processing_time_ms": {
+      "avg": 652.354,
+      "min": 0.0,
+      "max": 5877.462,
+      "p50": 301.288,
+      "p95": 5865.111
+    },
+    "e2e_latency_ms": {
+      "avg": 23343.143,
+      "min": 319.683,
+      "max": 47855.331,
+      "p50": 23118.704,
+      "p95": 43808.075
+    }
+  }
+]
