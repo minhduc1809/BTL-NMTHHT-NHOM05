@@ -17,7 +17,7 @@
 
 ### Câu 2. Tại sao bên REST Đồng bộ dù đã bật `sync_retry` tối đa 2 lần vẫn không thể thay thế hàng đợi RabbitMQ?
 - **Đáp án trọng tâm:**
-  1. **Không vượt qua được sự cố kéo dài (Kịch bản 2):** Với `timeout = 3.0s` và `backoff = 0.2s`, cả 3 lần gọi (`1` gốc + `2` retry) đều diễn ra gói gọn trong vòng `~0.4–9.4 giây`. Khi `Finance` ngừng bảo trì vài chục giây hoặc vài phút, 100% yêu cầu vẫn thất bại hoàn toàn, chỉ làm sinh viên bị treo trình duyệt lâu gấp 3 lần (`CHK-13`).
+  1. **Không vượt qua được sự cố kéo dài (Kịch bản 2):** Với `timeout = 3.0s` và `backoff = 0.15s`, cả 3 lần gọi (`1` gốc + `2` retry) đều diễn ra gói gọn trong vòng `~0.3–9.3 giây`. Khi `Finance` ngừng bảo trì vài chục giây hoặc vài phút, 100% yêu cầu vẫn thất bại hoàn toàn, chỉ làm sinh viên bị treo trình duyệt lâu gấp 3 lần (`CHK-13`).
   2. **Nguy cơ bão thử lại (*Retry Storm*, Kịch bản 4):** Dưới đỉnh tải 150 request đồng thời, bật `sync_retry ×2` đẩy độ trễ P95 vọt từ `488,63 ms` lên **`1223,38 ms`** (gấp `4,90 lần` so với Async `249,81 ms`). Khi dịch vụ đích bắt đầu quá tải, retry đồng bộ nhân lưu lượng truy cập lên gấp 3 lần và đánh sập dây chuyền hệ thống, trong khi RabbitMQ hấp thụ đỉnh tải vào đĩa và xả đều theo nhịp `prefetch_count = 1`.
 
 ### Câu 3. Nếu `academic-service` chỉ gọi `exchange.publish()` bình thường mà không bật `Publisher Confirms` và `mandatory=True` thì chuyện gì xảy ra?

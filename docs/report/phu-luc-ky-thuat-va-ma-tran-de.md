@@ -77,7 +77,7 @@ LIVE_E2E=1 pytest tests/ -v
 
 ### 1. Kịch bản 1 (`G4-04`) — Hoạt động bình thường (20 Sync vs 20 Async, Delay `300 ms`)
 ```bash
-python scripts/benchmark/run_benchmark.py --scenario baseline --baseline-count 20 --delay-ms 300
+python scripts/benchmark/run_benchmark.py --scenario 1 --baseline-count 20 --delay-ms 300
 ```
 - **Kết quả kỳ vọng:** Xuất `docs/evidence/scenario1_baseline/test1_normal.csv`; cả 20 Sync (`200 OK`, P50 `~310 ms`) và 20 Async (`202 Accepted`, P50 `~4–6 ms`) đều được tạo đủ hóa đơn trong `finance_db`.
 
@@ -95,7 +95,7 @@ python scripts/evidence/run_scenario.py --scenario 3
 
 ### 4. Kịch bản 4 (`G4-07`) — Tải đột biến 150 Request đồng thời & `sync_retry`
 ```bash
-python scripts/benchmark/run_benchmark.py --scenario spike --spike-count 150 --delay-ms 300
+python scripts/benchmark/run_benchmark.py --scenario 4 --spike-count 150 --delay-ms 300
 python scripts/benchmark/plot_charts.py
 ```
 - **Kết quả kỳ vọng:** Xuất `docs/evidence/scenario4_spike_load/test4_spike_load.csv` (450 dòng qua 3 pha: Sync không retry, Sync retry ×2, Async) và vẽ mới trọn bộ 5 biểu đồ PNG 300 DPI trong `docs/evidence/charts/`.
