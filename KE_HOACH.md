@@ -24,20 +24,20 @@
 | **Linh** | System Architect & Academic Service | 18 | 23 | 12 | 14 | 77,8% |
 | **Phúc** | Middleware RabbitMQ & Finance Service | 18 | 17 | 16 | 15 | 83,3% |
 | **Đức** | Dashboard, QA Testing, Benchmark & Báo cáo | 18 | 12 | 15 | 10 | 55,6% |
-| **Cả nhóm** | Đầu việc chung & Phối hợp nhóm | 4 | 6 | 4 | 0 | 0,0% |
-| **Tổng cộng** | **Toàn bộ dự án** | **58** | **58** | **47** | **39** | **67,2%** |
+| **Cả nhóm** | Đầu việc chung & Phối hợp nhóm | 4 | 6 | 4 | 1 | 25,0% |
+| **Tổng cộng** | **Toàn bộ dự án** | **58** | **58** | **47** | **40** | **69,0%** |
 
 ### 1.3. Thống kê Tiến độ theo Giai đoạn Dự án
 
 | Giai đoạn | Tổng đầu việc | Chưa bắt đầu | Đang làm | Đang review | Hoàn thành | % Tiến độ |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Giai đoạn 1:** Lý thuyết & Thiết kế | 10 | 1 | 0 | 0 | 9 | 90,0% |
+| **Giai đoạn 1:** Lý thuyết & Thiết kế | 10 | 0 | 0 | 0 | 10 | 100,0% |
 | **Giai đoạn 2:** Hạ tầng & Môi trường | 7 | 0 | 1 | 0 | 6 | 85,7% |
 | **Giai đoạn 3:** Lập trình tích hợp | 15 | 0 | 1 | 0 | 14 | 93,3% |
 | **Giai đoạn 4:** Dashboard & Thực nghiệm | 13 | 4 | 0 | 0 | 9 | 69,2% |
 | **Giai đoạn 5:** Báo cáo học thuật | 7 | 6 | 0 | 0 | 1 | 14,3% |
 | **Giai đoạn 6:** Slide & Bảo vệ | 6 | 6 | 0 | 0 | 0 | 0,0% |
-| **Tổng cộng** | **58** | **17** | **2** | **0** | **39** | **67,2%** |
+| **Tổng cộng** | **58** | **16** | **2** | **0** | **40** | **69,0%** |
 
 ---
 
@@ -56,7 +56,7 @@
 | [x] | `G1-07` | Thiết kế DB Schema hỗ trợ bật/tắt Idempotency linh hoạt | Bỏ `UNIQUE` cứng trên `tuition_invoices`; tách bảng khóa riêng `processed_requests` (`request_id` PK), bảng `finance_processing_logs` (lưu cờ `redelivered`) và bảng `finance_runtime_config` (lưu cờ cấu hình bền vững trong DB) | Linh | Phúc | Dùng AI sinh script SQL DDL PostgreSQL chuẩn có index tối ưu | File `init_academic.sql` & `init_finance.sql` | Cao |
 | [x] | `G1-08` | Chuẩn hóa Múi giờ UTC, Correlation ID & 4 chỉ số độ trễ | Quy định dùng `TIMESTAMPTZ` (UTC ISO-8601 độ chính xác ms) chống lệch giờ +7; gắn `request_id` xuyên suốt log; định nghĩa 4 chỉ số: API Response Time, Queue Wait Time, Processing Time, E2E Latency | Linh | Đức | Nhờ AI rà soát công thức tính 4 mốc thời gian không bị âm/lệch | Tài liệu `metrics-and-logging-spec.md` | Cao |
 | [x] | `G1-09` | Vẽ 5 Sơ đồ tuần tự (Sequence Diagrams) | Vẽ luồng: (1) Sync bình thường, (2) Sync khi Finance sập/retry, (3) Async khi Finance sập/bật lại, (4) Async crash trước ACK + Idempotency, (5) Poison Message đẩy sang DLQ | Đức | Linh | Dùng AI sinh mã Mermaid Sequence Diagram sắc nét | 5 ảnh Sequence Diagram chuẩn báo cáo | Trung bình |
-| [ ] | `G1-10` | Rà soát, lập Ma trận bám sát đề bài & Design Freeze | Đối chiếu 100% yêu cầu Chủ đề 06 với bản thiết kế để chốt schema, API, topology trước khi lập trình | Cả nhóm | Cả nhóm | Dùng AI kiểm tra lỗ hổng logic toàn bộ thiết kế Giai đoạn 1 | Biên bản chốt thiết kế + Ma trận yêu cầu | Cao |
+| [x] | `G1-10` | Rà soát, lập Ma trận bám sát đề bài & Design Freeze | Đối chiếu 100% yêu cầu Chủ đề 06 với bản thiết kế để chốt schema, API, topology trước khi lập trình | Cả nhóm | Cả nhóm | Dùng AI kiểm tra lỗ hổng logic toàn bộ thiết kế Giai đoạn 1 | Biên bản chốt thiết kế + Ma trận yêu cầu | Cao |
 
 ---
 
