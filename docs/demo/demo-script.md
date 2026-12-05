@@ -203,4 +203,4 @@ docker exec finance-db psql -U finance_user -d finance_db -c \
 - [ ] `idempotency_enabled = true`, `simulate_crash_before_ack = false`, `artificial_delay_ms = 300`
 - [ ] Tab RabbitMQ đã mở sẵn ở **Queues**
 - [ ] Đã tắt thông báo/chat, cỡ chữ terminal ≥ 14pt
-- [ ] Video backup (nếu có) mở sẵn ở cửa sổ khác
+- [ ] Video dự phòng [`demo_full.mp4`](https://drive.google.com/drive/folders/1R75f07T4eyv-MnVAMmO7hXM0Plv3I5NM) (4:59, 1080p — 2 slide mở đầu + 11 cảnh, có giọng đọc nam) mở sẵn ở cửa sổ khác, đặt chế độ toàn màn hình
