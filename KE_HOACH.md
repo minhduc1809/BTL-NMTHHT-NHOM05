@@ -22,10 +22,10 @@
 | Người phụ trách | Vai trò chính | Số đầu việc phụ trách | Số việc hỗ trợ / Review | Số việc ưu tiên Cao | Hoàn thành | Tỷ lệ |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
 | **Linh** | System Architect & Academic Service | 18 | 23 | 12 | 18 | 100,0% |
-| **Phúc** | Middleware RabbitMQ & Finance Service | 18 | 17 | 16 | 16 | 88,9% |
+| **Phúc** | Middleware RabbitMQ & Finance Service | 18 | 17 | 16 | 17 | 94,4% |
 | **Đức** | Dashboard, QA Testing, Benchmark & Báo cáo | 18 | 12 | 15 | 16 | 88,9% |
 | **Cả nhóm** | Đầu việc chung & Phối hợp nhóm | 4 | 6 | 4 | 1 | 25,0% |
-| **Tổng cộng** | **Toàn bộ dự án** | **58** | **58** | **47** | **51** | **87,9%** |
+| **Tổng cộng** | **Toàn bộ dự án** | **58** | **58** | **47** | **52** | **89,7%** |
 
 ### 1.3. Thống kê Tiến độ theo Giai đoạn Dự án
 
@@ -36,8 +36,8 @@
 | **Giai đoạn 3:** Lập trình tích hợp | 15 | 0 | 0 | 0 | 15 | 100,0% |
 | **Giai đoạn 4:** Dashboard & Thực nghiệm | 13 | 1 | 0 | 0 | 12 | 92,3% |
 | **Giai đoạn 5:** Báo cáo học thuật | 7 | 1 | 0 | 0 | 6 | 85,7% |
-| **Giai đoạn 6:** Slide & Bảo vệ | 6 | 5 | 0 | 0 | 1 | 16,7% |
-| **Tổng cộng** | **58** | **7** | **0** | **0** | **51** | **87,9%** |
+| **Giai đoạn 6:** Slide & Bảo vệ | 6 | 4 | 0 | 0 | 2 | 33,3% |
+| **Tổng cộng** | **58** | **6** | **0** | **0** | **52** | **89,7%** |
 
 ---
 
@@ -135,7 +135,7 @@
 | Trạng thái | Mã CV | Đầu việc cụ thể | Mô tả chi tiết & Yêu cầu kỹ thuật | Phụ trách | Hỗ trợ / Review | Cách tận dụng AI | Đầu ra cần nộp | Ưu tiên |
 | :---: | :---: | :--- | :--- | :---: | :---: | :--- | :--- | :---: |
 | [ ] | `G6-01` | Thiết kế bộ Slide thuyết trình (16-20 slide trực quan) | Tập trung sơ đồ kiến trúc, ảnh RabbitMQ UI, 5 biểu đồ số liệu và bảng đánh đổi; tối giản chữ trên slide | Đức | Linh | Nhờ AI lên dàn ý từng slide và gợi ý bố cục trình bày trực quan | File Slide thuyết trình (PowerPoint/Canva) | Cao |
-| [ ] | `G6-02` | Soạn kịch bản Live Demo 6 phút kèm Cheat-sheet lệnh Docker | Kịch bản từng bước: Reset sạch → gửi bình thường → tắt 2 container Finance (Dashboard vẫn xanh + Ready tăng) → bật lại → test DLQ → demo lặp & bật Idempotency chặn lặp | Phúc | Linh | Nhờ AI tối ưu thứ tự thao tác tránh khoảng chết lúc chờ | File `demo-script.md` kèm danh sách lệnh copy-paste | Cao |
+| [x] | `G6-02` | Soạn kịch bản Live Demo 6 phút kèm Cheat-sheet lệnh Docker | Kịch bản từng bước: Reset sạch → gửi bình thường → tắt 2 container Finance (Dashboard vẫn xanh + Ready tăng) → bật lại → test DLQ → demo lặp & bật Idempotency chặn lặp | Phúc | Linh | Nhờ AI tối ưu thứ tự thao tác tránh khoảng chết lúc chờ | File `demo-script.md` kèm danh sách lệnh copy-paste | Cao |
 | [ ] | `G6-03` | Quay video Demo dự phòng Full HD (Backup Video) | Quay màn hình toàn bộ quy trình live demo thành công có chú thích mốc sự kiện để xử lý ngay nếu phòng bảo vệ trục trặc máy chiếu/Docker | Phúc | Đức | Nhờ AI viết kịch bản chú thích mốc giây quan trọng trên video | File video `demo_backup.mp4` | Trung bình |
 | [ ] | `G6-04` | Chuẩn bị bộ 20 câu hỏi phản biện chuyên sâu & đáp án | Bao phủ: Outbox Pattern, At-least-once, Idempotency DB lock vs Redis, fsync/Quorum Queue, Sync Retry vs Async Queue, tách `finance-api`/`consumer`, DLQ replay | Cả nhóm | Cả nhóm | Dùng AI đóng vai giảng viên khó tính đặt câu hỏi xoáy | Tài liệu `QA-phan-bien.md` cả 3 thành viên đều nắm | Cao |
 | [x] | `G6-05` | Đóng gói mã nguồn sạch & hoàn thiện `README` chạy 1 lệnh | Dọn file rác, kiểm tra `docker compose up -d` chạy sạch trên máy mới tinh, ghi rõ URL Dashboard, RabbitMQ UI và các lệnh demo trong `README.md` | Linh | Phúc | Dùng AI kiểm tra lại `README.md` từ góc nhìn người chấm bài | Gói mã nguồn sạch (GitHub + file ZIP nộp bài) | Cao |
