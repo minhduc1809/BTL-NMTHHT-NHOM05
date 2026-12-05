@@ -428,8 +428,9 @@ def test_sync_failed_row_keeps_queue_wait_zero_and_sql_omits_unused_column():
 
 
 def test_monitor_reset_purges_queues_strictly_before_db_reset():
-    """P1 / CHK-12: /monitor/reset must await all 3 queue purges BEFORE truncating Academic & Finance DBs."""
+    """P1 & P2 / CHK-12: /monitor/reset must purge all 3 queues, wait until unacked==0, then truncate DBs."""
     events: list[str] = []
+    unacked_polls = 0
 
     class _OrderedConn(_FakeConn):
         async def execute(self, query: str, *args):
@@ -442,10 +443,25 @@ def test_monitor_reset_purges_queues_strictly_before_db_reset():
             self.conn = _OrderedConn(row_count=0)
 
     def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal unacked_polls
         url = str(request.url)
         if request.method == "DELETE" and "/contents" in url:
             events.append(f"purge:{url.split('/')[-2]}")
             return httpx.Response(204)
+        if request.method == "GET" and "/api/queues/%2F/" in url:
+            if "tuition.queue" in url:
+                unacked_polls += 1
+                # Simulate 1 in-flight message on first 2 polls, drained to 0 on 3rd poll
+                unacked = 1 if unacked_polls < 3 else 0
+                events.append(f"poll_unacked:{unacked}")
+                return httpx.Response(
+                    200,
+                    json={"messages_ready": 0, "messages_unacknowledged": unacked, "consumers": 1, "durable": True},
+                )
+            return httpx.Response(
+                200,
+                json={"messages_ready": 0, "messages_unacknowledged": 0, "consumers": 0, "durable": True},
+            )
         if request.method == "POST" and url.endswith("/api/reset"):
             events.append("finance_db_reset")
             return httpx.Response(200, json={"service": "finance-api", "cleared_rows": 0, "config_reset": True})
@@ -454,12 +470,15 @@ def test_monitor_reset_purges_queues_strictly_before_db_reset():
     client = _make_test_client(_OrderedPool(), httpx.MockTransport(handler))
     resp = client.post("/monitor/reset")
     assert resp.status_code == 200
+    assert resp.json()["warnings"] == []
 
     purge_indices = [i for i, ev in enumerate(events) if ev.startswith("purge:")]
+    poll_zero_idx = events.index("poll_unacked:0")
     db_indices = [i for i, ev in enumerate(events) if ev.endswith("_db_reset")]
     assert len(purge_indices) == 3
+    assert unacked_polls == 3
     assert "academic_db_reset" in events and "finance_db_reset" in events
-    assert max(purge_indices) < min(db_indices), f"Expected all purges before DB resets, got order: {events}"
+    assert max(purge_indices) < poll_zero_idx < min(db_indices), f"Expected purge -> unacked==0 -> DB reset, got: {events}"
 
 
 def test_monitor_reset_token_auth_and_remote_host_protection():
@@ -538,6 +557,8 @@ def test_monitor_export_csv_warning_headers_and_formula_injection_guard():
     assert rows[0]["error_message"] == "'+SUM(A1:A2)"
     # Numeric negative amount must remain valid number without leading quote
     assert rows[0]["amount"] == "-500000.00"
+    # Offline warnings must also be visible inside the CSV file itself
+    assert "finance-api offline" in rows[0]["warnings"]
 
 
 def test_async_retry_attempt_mapped_and_max_retries_exceeded_counted_as_fail():
