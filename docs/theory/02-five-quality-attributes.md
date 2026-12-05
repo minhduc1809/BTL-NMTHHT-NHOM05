@@ -94,8 +94,8 @@ Bất đồng bộ dựa trên *At-least-once delivery* chỉ đảm bảo thôn
 | :--- | :--- | :--- |
 | **Timeout ngắn & rõ ràng** | `httpx` với `timeout=3.0s`; phân biệt `Timeout` / `ConnectError` / `HTTP_5XX` ở nhánh Sync. | `CHK-13` |
 | **Sync Retry có kiểm soát** | Tùy chọn `sync_retry` tối đa 2 lần, dùng để chứng minh retry vẫn thất bại khi downtime dài và làm tăng nghẽn. | `CHK-13` |
-| **Retry Queue cho lỗi tạm thời** | Lỗi DB bận → `tuition.retry` (TTL 3s), tối đa 3 lần, đếm qua `x-retry-count`/`x-death`. | `CHK-11` |
-| **DLX/DLQ cho Poison Message** | `amount <= 0`, thiếu `student_id`, JSON hỏng → `nack(requeue=False)` → `tuition.dlq`, không làm tắc queue chính. | `CHK-05` |
+| **Retry Queue cho lỗi tạm thời** | Lỗi DB bận → `tuition.retry` (TTL 3s), tối đa 3 lần, đếm qua header `x-death` (`reason=expired`). | `CHK-11` |
+| **DLX/DLQ cho Poison Message** | `amount <= 0`, `credits <= 0`, thiếu `student_id`, JSON hỏng → `nack(requeue=False)` → `tuition.dlq`, không làm tắc queue chính. | `CHK-05` |
 | **Chống Crash-Loop** | `os._exit(1)` trước ACK **chỉ khi** `redelivered == False`. | `CHK-07` |
 | **Idempotency** | Bảng `processed_requests` (`request_id` PK) chặn xử lý trùng. | `CHK-01` |
 | **Broker Failure** | `mandatory=True` + Publisher Confirms → `PUBLISH_FAILED` + `HTTP 503`. | `CHK-10` |
