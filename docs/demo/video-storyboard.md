@@ -185,9 +185,30 @@ docker compose up -d --build
 start chrome --app=http://localhost:8001 --start-maximized
 
 # 2) Quay tự động (~5 phút, không chạm máy)
-python scripts/demo/record_demo.py            # ghi đè demo_backup.mp4
-python scripts/demo/record_demo.py --from-scene 5   # chỉ quay lại từ cảnh 5
+python scripts/demo/record_demo.py            # -> demo_backup_clean.mp4 (không khoanh)
+python scripts/demo/annotate_demo.py          # -> demo_backup.mp4 (có khoanh đỏ)
 ```
+
+### Khoanh đỏ vùng cần chú ý (bản `demo_backup.mp4`)
+
+[`annotate_demo.py`](../../scripts/demo/annotate_demo.py) vẽ **23 khung đỏ** lên đúng vùng trọng tâm của từng cảnh, bật/tắt theo mốc thời gian trong `demo_recording_cues.json`:
+
+| Cảnh | Vùng được khoanh |
+| :--- | :--- |
+| S1 | Hàng đèn trạng thái (Academic / Finance / RabbitMQ / Consumers) + dải 6 thẻ KPI |
+| S2 | Hai nút **Gửi SYNC / Gửi ASYNC** + header bảng & dòng kết quả đầu tiên |
+| S3 | Hai nút gửi + dòng `ASYNC 202 QUEUED` |
+| S4 | Toàn bảng + **cột `Queue Wait`** (giá trị tăng dần `426 → 3440 ms`) |
+| S5 | Hàng đèn (Finance đỏ) + banner *Graceful Fallback* + dòng `504` |
+| S6 | Dải KPI (`QUEUE READY = 10`) + vùng bảng các dòng `QUEUED` |
+| S7 | Dải KPI (`READY → 0`) + dòng `PROCESSED` |
+| S8 | Dải KPI (`DLQ = 2`) + 2 dòng `VALIDATION_REJECTED` |
+| S9 | Dải KPI (`HÓA ĐƠN +2`, `Crash: 1`) + dòng `REDELIVERED` |
+| S10 | Dải KPI (`Chặn lặp: 1`) + dòng `DUPLICATE_SKIPPED` |
+| S11 | Dải KPI tổng hợp + toàn bảng log |
+
+> **Vì sao dùng "dải KPI" thay vì khoanh từng thẻ:** grid 6 thẻ của Dashboard là *responsive* — độ rộng thẻ thay đổi giữa các cảnh (5 thẻ hẹp + 1 thẻ rộng, hoặc 6 thẻ đều). Khoanh cả dải luôn đúng chỗ, tránh khung lệch khi layout đổi.
+
 
 > Lưu ý kỹ thuật: `gdigrab` phải khai báo `-video_size` đúng **độ phân giải vật lý** (máy này 2880×1800, Windows báo logic 2560×1440). Nếu bỏ tham số này, ffmpeg cắt mất một dải màn hình và video ra 1920×636 — script đã xử lý bằng `crop` + `scale` về đúng 1080p.
 
