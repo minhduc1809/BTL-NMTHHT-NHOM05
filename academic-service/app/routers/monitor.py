@@ -4,16 +4,18 @@ from __future__ import annotations
 
 import asyncio
 import csv
+import hmac
 import io
 import math
+import os
 from decimal import Decimal
 from typing import Any
-from urllib.parse import quote, unquote, urlparse
+from urllib.parse import quote, unquote, urlparse, urlsplit
 from uuid import UUID
 
 import httpx
 from asyncpg import Pool
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
@@ -41,7 +43,12 @@ router = APIRouter(prefix="/monitor", tags=["monitor"])
 MONITOR_UPSTREAM_TIMEOUT_SEC = 0.4
 CONFIG_PROXY_TIMEOUT_SEC = 1.5
 RESET_UPSTREAM_TIMEOUT_SEC = 2.0
+RESET_POST_PURGE_DELAY_SEC = 0.2
 RETRY_QUEUE_NAME = "tuition.retry"
+_ALLOWED_LOCAL_RESET_HOSTS = frozenset(
+    {"localhost", "127.0.0.1", "::1", "testserver", "academic-service"}
+)
+_CSV_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
 
 
 class QueueMetrics(BaseModel):
@@ -177,7 +184,6 @@ async def _fetch_academic_rows(pool: Pool, limit: int) -> list[dict[str, Any]]:
             amount,
             mode,
             status,
-            sync_retry_enabled,
             retry_count,
             http_status_code,
             error_code,
@@ -308,7 +314,7 @@ def _merge_transactions(
 
         # Canonical 4-metric rules from G1-08 (metrics-and-logging-spec.md)
         if mode == "SYNC":
-            queue_wait_ms: float | None = 0.0 if latest is not None else None
+            queue_wait_ms: float | None = 0.0
             proc_ms = (
                 round(float(latest.processing_time_ms), 3) if latest is not None else None
             )
@@ -398,7 +404,7 @@ def _merge_transactions(
             failed=sync_fail,
             avg_api_response_ms=_avg(sync_api_ms),
             p95_api_response_ms=_percentile(sync_api_ms, 95),
-            avg_queue_wait_ms=0.0 if sync_ok > 0 else None,
+            avg_queue_wait_ms=0.0 if (sync_ok + sync_fail) > 0 else None,
             avg_processing_ms=_avg(sync_proc_ms),
             avg_e2e_ms=_avg(sync_e2e_ms),
             p95_e2e_ms=_percentile(sync_e2e_ms, 95),
@@ -637,26 +643,68 @@ async def _reset_finance_remote(
     return ResetSummaryResponse.model_validate(resp.json())
 
 
+def _verify_reset_authorized(request: Request) -> None:
+    """Guard destructive /monitor/reset via MONITOR_RESET_TOKEN or local-host origin check."""
+    expected_token = (
+        os.getenv("MONITOR_RESET_TOKEN") or os.getenv("MONITOR_API_KEY") or ""
+    ).strip()
+    provided_token = (
+        request.headers.get("X-Monitor-Token")
+        or request.headers.get("X-API-Key")
+        or ""
+    ).strip()
+
+    if expected_token:
+        if not provided_token or not hmac.compare_digest(provided_token, expected_token):
+            raise HTTPException(
+                status_code=401,
+                detail="Invalid or missing X-Monitor-Token header for /monitor/reset",
+            )
+        return
+
+    host_hdr = request.headers.get("host", "")
+    host_name = (urlsplit(f"//{host_hdr}").hostname or "").lower()
+    origin_hdr = request.headers.get("origin", "")
+    origin_host = (urlsplit(origin_hdr).hostname or "").lower() if origin_hdr else ""
+
+    if host_name not in _ALLOWED_LOCAL_RESET_HOSTS or (
+        origin_hdr and origin_host not in _ALLOWED_LOCAL_RESET_HOSTS
+    ):
+        raise HTTPException(
+            status_code=403,
+            detail="Remote /monitor/reset blocked on 0.0.0.0; use localhost or set MONITOR_RESET_TOKEN",
+        )
+
+
 @router.post("/reset", response_model=MonitorResetResponse)
 async def monitor_reset(
+    request: Request,
     pool: Pool = Depends(get_pool),
     http_client: httpx.AsyncClient = Depends(get_http_client),
 ) -> MonitorResetResponse:
-    """1-Click environment reset: clear Academic DB, Finance DB & purge 3 RabbitMQ queues (G3-13, CHK-12)."""
+    """1-Click environment reset: purge 3 RabbitMQ queues first, wait for in-flight settle, then reset 2 DBs (G3-13, CHK-12)."""
+    _verify_reset_authorized(request)
     settings = load_settings()
     queue_names = (settings.rabbitmq_queue, RETRY_QUEUE_NAME, settings.rabbitmq_dlq)
 
-    # Purge queues first while Finance DB reset runs in parallel so old messages are not re-inserted
-    results = await asyncio.gather(
-        reset_academic_state(pool),
-        _reset_finance_remote(http_client, settings),
+    # Step 1: Purge all 3 RabbitMQ queues strictly BEFORE truncating databases
+    purge_results = await asyncio.gather(
         *(_purge_rabbitmq_queue(http_client, settings, q) for q in queue_names),
         return_exceptions=True,
     )
 
+    # Step 2: Brief grace window so any prefetch=1 in-flight message settles before DB truncate
+    if RESET_POST_PURGE_DELAY_SEC > 0:
+        await asyncio.sleep(RESET_POST_PURGE_DELAY_SEC)
+
+    # Step 3: Reset Academic DB & Finance DB after queues are drained
+    acad_res, fin_res = await asyncio.gather(
+        reset_academic_state(pool),
+        _reset_finance_remote(http_client, settings),
+        return_exceptions=True,
+    )
+
     warnings: list[str] = []
-    acad_res, fin_res = results[0], results[1]
-    purge_results = results[2:]
 
     if isinstance(acad_res, Exception):
         academic_reset = False
@@ -722,6 +770,7 @@ _CSV_HEADERS = [
     "finance_attempts",
     "http_status_code",
     "error_code",
+    "error_message",
     "sent_at",
     "response_received_at",
     "broker_confirmed_at",
@@ -740,6 +789,21 @@ def _fmt_ts(dt) -> str:
 
 def _fmt_val(val) -> str:
     return "" if val is None else str(val)
+
+
+def _safe_csv_text(val: Any) -> str:
+    """Neutralize CSV/Excel formula injection on text cells starting with =, +, -, @, TAB, CR."""
+    if val is None:
+        return ""
+    text = str(val)
+    if text.startswith(_CSV_FORMULA_PREFIXES):
+        return f"'{text}"
+    return text
+
+
+def _sanitize_header_value(text: str) -> str:
+    cleaned = text.replace("\r", " ").replace("\n", " ").strip()
+    return cleaned.encode("latin-1", errors="replace").decode("latin-1")
 
 
 @router.get("/export.csv")
@@ -769,20 +833,21 @@ async def monitor_export_csv(
             writer.writerow(
                 [
                     str(tx.request_id),
-                    tx.mode,
-                    tx.student_id,
-                    tx.student_name,
-                    tx.semester,
+                    _safe_csv_text(tx.mode),
+                    _safe_csv_text(tx.student_id),
+                    _safe_csv_text(tx.student_name),
+                    _safe_csv_text(tx.semester),
                     tx.credits,
                     f"{tx.amount:.2f}",
-                    tx.academic_status,
-                    _fmt_val(tx.finance_action),
-                    tx.effective_status,
+                    _safe_csv_text(tx.academic_status),
+                    _safe_csv_text(tx.finance_action),
+                    _safe_csv_text(tx.effective_status),
                     str(tx.redelivered),
                     tx.retry_count,
                     tx.finance_attempts,
                     _fmt_val(tx.http_status_code),
-                    _fmt_val(tx.error_code),
+                    _safe_csv_text(tx.error_code),
+                    _safe_csv_text(tx.error_message),
                     _fmt_ts(tx.sent_at),
                     _fmt_ts(tx.response_received_at),
                     _fmt_ts(tx.broker_confirmed_at),
@@ -798,11 +863,19 @@ async def monitor_export_csv(
             buf.seek(0)
             buf.truncate(0)
 
+    resp_headers = {
+        "Content-Disposition": 'attachment; filename="tuition_metrics_export.csv"',
+        "Cache-Control": "no-store",
+        "X-Finance-Online": "true" if overview.finance_online else "false",
+        "X-RabbitMQ-Online": "true" if overview.rabbitmq_online else "false",
+    }
+    if overview.warnings:
+        resp_headers["X-Monitor-Warnings"] = _sanitize_header_value(
+            "; ".join(overview.warnings)
+        )
+
     return StreamingResponse(
         _row_generator(),
         media_type="text/csv; charset=utf-8",
-        headers={
-            "Content-Disposition": 'attachment; filename="tuition_metrics_export.csv"',
-            "Cache-Control": "no-store",
-        },
+        headers=resp_headers,
     )
