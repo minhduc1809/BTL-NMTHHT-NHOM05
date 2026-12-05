@@ -177,7 +177,7 @@ docker exec finance-db psql -U finance_user -d finance_db -c \
 
 | Tình huống | Xử lý |
 | :--- | :--- |
-| **Docker không lên kịp** | Ưu tiên **video backup** (`G6-03`, xem [`video-storyboard.md`](./video-storyboard.md) để biết video quay những gì). Nếu chưa có video, chiếu `docs/evidence/scenario*/` + 5 biểu đồ PNG và thuyết trình theo bảng số liệu Chương 4 — **không** cố sửa Docker trước mặt giảng viên |
+| **Docker không lên kịp** | Chiếu `docs/evidence/scenario*/` + 5 biểu đồ PNG và thuyết trình theo bảng số liệu Chương 4 — **không** cố sửa Docker trước mặt giảng viên |
 | **Dashboard không polling** | Bấm công tắc **Auto-poll 1s** để bật/tắt lại; nếu vẫn trắng, reload trang. Số liệu vẫn lấy được bằng `curl /monitor/overview` |
 | **Sắp hết giờ** | Bỏ phân đoạn **3:20–4:15** (DLQ), giữ lại 4:15–5:30 (Idempotency) vì đây là phần đề bài yêu cầu thảo luận |
 | **Consumer crash lặp** | Tắt `simulate_crash_before_ack` bằng `curl` ở mục 3, rồi `docker compose start finance-consumer` |

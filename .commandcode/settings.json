@@ -1,0 +1,27 @@
+{
+  "permissions": {
+    "allow": [
+      "Shell(python --version)",
+      "Shell(python -c import fastapi, asyncpg, aio_pika, pydantic; print('deps ok'))",
+      "Shell(docker:*)",
+      "Shell(python -V 2 >& 1)",
+      "Shell(py:*)",
+      "Shell(where:*)",
+      "Shell(python -c \"import fastapi, asyncpg, aio_pika, pydantic, pytest; print('deps ok', pytest.__version__)\" 2>&1)",
+      "Shell(python -c import fastapi; print('fastapi', fastapi.__version__) 2 >& 1)",
+      "Shell(python -c import pydantic; print('pydantic', pydantic.VERSION) 2 >& 1)",
+      "Shell(python -c import pytest; print('pytest', pytest.__version__) 2 >& 1)",
+      "Shell(python -c import aio_pika; print('aio_pika ok') 2 >& 1)",
+      "Shell(python -m pip install --quiet asyncpg aio-pika 2 >& 1)",
+      "Shell(Select-Object:*)",
+      "Shell(python -c \"import base64,hashlib; h='AAAAAUCoEjwnKNH24j8doJH5lApLugvvD413SqwuAX4iM6+2'; raw=base64.b64decode(h); salt=raw[:4]; print(len(raw), salt.hex()); print(hashlib.sha256(salt+b'topic06-demo-only-2026-change-me').digest()==raw[4:])\")",
+      "Shell(python -c import app.api, app.consumer; print([r.path for r in app.api.app.routes if hasattr(r,'path')]))",
+      "Shell(python -m pytest tests/integration -q 2 >& 1)",
+      "Shell(python -m compileall -q finance-service academic-service shared tests 2 >& 1)",
+      "Shell(python -c import json; json.load(open('infra/rabbitmq/definitions.json')); print('JSON_OK'))",
+      "Shell(git:*)"
+    ],
+    "deny": [],
+    "defaultMode": "default"
+  }
+}
