@@ -16,9 +16,9 @@
 | 5 | RabbitMQ Topology 2 Exchange – 3 Queue & 5 chốt chặn bền vững | Phúc | 1,0 phút |
 | 6 | Hợp đồng API, Idempotency Schema & Giám sát Fallback 0,4s | Linh | 1,0 phút |
 | 7 | Phương pháp thực nghiệm & Bản đồ 8 Kịch bản (549 giao dịch) | Đức | 0,75 phút |
-| 8 | Kịch bản 1 (Baseline): API nhanh gấp 19,2×, E2E +11 ms | Đức | 0,75 phút |
-| 9 | Kịch bản 4 (Burst Traffic): Biểu đồ 1 & 2 (API P50 nhanh gấp 117×) | Đức | 1,0 phút |
-| 10 | Kịch bản 2 & 3 (Finance Down/Slow): Biểu đồ 3 & 4 | Phúc | 1,0 phút |
+| 8 | Kịch bản 1 (Baseline 20 req): API P50 nhanh gấp ~72× (`4,31` vs `310,41 ms`) | Đức | 0,75 phút |
+| 9 | Biểu đồ 1 & 2: API Response vs E2E & Phân rã Queue Wait / Processing | Đức | 1,0 phút |
+| 10 | KB2 (Finance Down), KB3 (RabbitMQ Restart 10/10) & KB4 (Spike 150 req — Biểu đồ 3 & 4) | Phúc | 1,0 phút |
 | 11 | Kịch bản 5 & 6 (Crash trước ACK & Đối chứng Idempotency) | Phúc | 1,0 phút |
 | 12 | Biểu đồ 5: Định lượng trùng lặp & Trade-off PostgreSQL vs Redis | Đức | 0,75 phút |
 | 13 | Kịch bản 7: Cách ly Poison Message sang `tuition.dlq` & Retry Queue | Phúc | 0,75 phút |

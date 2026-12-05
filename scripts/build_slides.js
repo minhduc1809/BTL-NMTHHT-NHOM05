@@ -483,7 +483,7 @@ function buildDeck() {
     });
     s.addText(
       bulletItems([
-        "Đo đạc đối chứng cùng 1 payload, cùng 1 hạ tầng 6 container và cùng 1 hàm nghiệp vụ Finance giữa REST Sync và RabbitMQ Async.",
+        "Đo đạc đối chứng cùng 1 payload và hạ tầng 6 container độc lập (Database-per-Service) giữa REST Sync và RabbitMQ Async.",
         "Tách bạch 4 chỉ số độ trễ chuẩn UTC: API Response Time, Queue Wait Time, Processing Time và End-to-End Latency.",
         "Kiểm chứng đủ mặt mạnh lẫn đánh đổi của MOM: At-least-once gây trùng hóa đơn nếu thiếu Idempotency, Poison Message và RabbitMQ SPOF.",
         "Rút ra Ma trận quyết định kiến trúc thực chiến cho kỹ sư tích hợp.",
@@ -576,7 +576,7 @@ function buildDeck() {
         [
           "Database-per-Service: academic-db & finance-db hoàn toàn độc lập, đồng bộ TZ=UTC.",
           "Tách riêng finance-api (:8002) và finance-consumer để đo độc lập kênh Sync và Async.",
-          "Dùng chung 1 hàm lõi process_tuition_request() → so sánh công bằng tuyệt đối.",
+          "Tách độc lập academic-service & finance-service; riêng finance-api và finance-consumer dùng chung processing.py.",
           "Mạng nội bộ btl_net + Healthcheck chuẩn, đạt 18/18 Smoke Test PASS.",
           "Correlation ID (request_id UUID v4) xuyên suốt HTTP, AMQP và NDJSON logs.",
         ],
@@ -760,14 +760,14 @@ function buildDeck() {
       s,
       [
         ["KB", "Tên kịch bản", "Mục tiêu đo lường", "Số GD", "Phát hiện chính"],
-        ["KB1", "Baseline (delay 300ms)", "Độ trễ cơ sở 10 Sync vs 10 Async", "20", "Async API nhanh gấp 19,2 lần (16,7 vs 320,3 ms)"],
-        ["KB2", "Finance Down", "Chịu lỗi khi tắt finance-api & consumer", "12", "Sync lỗi 100%; Async nhận 100% & tự hồi phục"],
-        ["KB3", "Finance Slow (3500ms)", "Nghẽn dài vượt timeout Sync 3,0s", "10", "Sync 504 Timeout 100%; Async vẫn 100% thành công"],
-        ["KB4", "Burst Traffic (150 req)", "Đột biến tải 50 concurrent mỗi kênh", "300", "Async API P50 nhanh gấp 117 lần (25,1 vs 2949 ms)"],
+        ["KB1", "Baseline (delay 300ms)", "Độ trễ cơ sở 20 Sync vs 20 Async", "40", "Async API P50 nhanh gấp ~72× (4,31 vs 310,41 ms)"],
+        ["KB2", "Finance Down", "Tắt finance-api & consumer rồi bật lại", "27", "Sync lỗi 10/10 downtime; Async nhận & xử lý 100%"],
+        ["KB3", "RabbitMQ Restart", "Restart Broker ~20,6s (Persistence)", "10", "Bảo toàn nguyên vẹn 10/10 thông điệp (0 mất mát)"],
+        ["KB4", "Burst Traffic (150 req)", "Đột biến tải 150 req (3 chế độ)", "450", "Async P95 249,81 ms (nhanh hơn 1,96× & 4,90× Sync)"],
         ["KB5", "Crash + Idemp OFF", "Tái hiện At-least-once gây trùng", "1", "1 request sinh 2 hóa đơn (redelivered=true)"],
         ["KB6", "Crash + Idemp ON", "Chứng minh khóa processed_requests", "1", "Chặn trùng tuyệt đối: 1 hóa đơn + DUPLICATE_SKIPPED"],
         ["KB7", "Poison Message → DLQ", "Cách ly payload lỗi không chặn luồng", "7", "2 tin lỗi vào tuition.dlq; 5 tin hợp lệ chạy thông"],
-        ["KB8", "Broker Failure (SPOF)", "Dừng chính RabbitMQ & đối chứng Sync", "13", "Async 503 PUBLISH_FAILED; Sync vẫn 200 OK (325,8 ms)"],
+        ["KB8", "Broker Failure (SPOF)", "Dừng chính RabbitMQ & đối chứng Sync", "13", "Async 503 PUBLISH_FAILED; Sync vẫn 200 OK (325,75 ms)"],
       ],
       {
         x: 0.55,
@@ -780,7 +780,7 @@ function buildDeck() {
     );
 
     s.addText(
-      "Ghi chú tổng số giao dịch: 364 giao dịch từ 8 kịch bản chính + 185 giao dịch mở rộng / kiểm chứng bổ sung = 549 bản ghi định lượng lưu nguyên vẹn CSV & bằng chứng trong docs/evidence/.",
+      "Tổng cộng 549 giao dịch thực nghiệm (40 + 27 + 10 + 450 + 1 + 1 + 7 + 13 = 549 bản ghi định lượng) lưu nguyên vẹn CSV & bằng chứng trong docs/evidence/.",
       {
         x: 0.55,
         y: 6.42,
@@ -804,15 +804,15 @@ function buildDeck() {
   // =========================================================================
   {
     const s = pptx.addSlide();
-    addHeader(s, "Phần 3 · Thực nghiệm hiệu năng", "Kịch bản 1 (Baseline): Async phản hồi nhanh gấp 19,2×, E2E tương đương", 8, "Đức");
+    addHeader(s, "Phần 3 · Thực nghiệm hiệu năng", "Kịch bản 1 (Baseline 20 req): Async API nhanh gấp ~72× (P50: 4,31 vs 310,41 ms)", 8, "Đức");
 
-    addKpiBox(s, 0.55, 1.28, 2.9, 1.48, "16,71 ms", "Async API (Avg)", "P50 = 16,25 ms · HTTP 202", C.GREEN);
-    addKpiBox(s, 3.65, 1.28, 2.9, 1.48, "320,31 ms", "Sync API (Avg)", "P50 = 319,05 ms · HTTP 200", C.BLUE);
-    addKpiBox(s, 6.75, 1.28, 2.9, 1.48, "19,2×", "Tốc độ phản hồi API", "Async nhanh hơn Sync ở tải thường", C.AMBER);
-    addKpiBox(s, 9.85, 1.28, 2.93, 1.48, "+11,0 ms", "Phí E2E của Broker", "Async E2E 331,3 ms vs Sync 320,3 ms", C.CYAN);
+    addKpiBox(s, 0.55, 1.28, 2.9, 1.48, "4,31 ms", "Async API (P50)", "P95 = 5,95 ms · HTTP 202", C.GREEN);
+    addKpiBox(s, 3.65, 1.28, 2.9, 1.48, "310,41 ms", "Sync API (P50)", "P95 = 314,37 ms · HTTP 200", C.BLUE);
+    addKpiBox(s, 6.75, 1.28, 2.9, 1.48, "~72×", "Tốc độ phản hồi API", "Async giải phóng client trong 0,274s", C.AMBER);
+    addKpiBox(s, 9.85, 1.28, 2.93, 1.48, "2.949 ms", "Async E2E (P50)", "Queue Wait 1 consumer (prefetch=1)", C.CYAN);
 
     addCard(s, 0.55, 3.0, 7.6, 3.85, { accentColor: C.BLUE });
-    s.addText("Bảng phân rã 4 chỉ số độ trễ KB1 (n = 10 mỗi kênh, delay = 300 ms)", {
+    s.addText("Bảng phân rã 4 chỉ số độ trễ KB1 (n = 20 mỗi kênh, delay = 300 ms)", {
       x: 0.8,
       y: 3.16,
       w: 7.1,
@@ -826,11 +826,11 @@ function buildDeck() {
     styledTable(
       s,
       [
-        ["Chỉ số (ms)", "Sync Avg", "Sync P50", "Async Avg", "Async P50"],
-        ["API Response Time", "320,31", "319,05", "16,71", "16,25"],
-        ["Queue Wait Time", "0,00", "0,00", "5,45", "4,44"],
-        ["Processing Time", "306,47", "306,07", "309,15", "308,42"],
-        ["End-to-End Latency", "320,31", "319,05", "331,31", "330,02"],
+        ["Chỉ số (ms)", "Sync P50", "Sync P95", "Async P50", "Async P95"],
+        ["API Response Time", "310,41", "314,37", "4,31", "5,95"],
+        ["Queue Wait Time", "0,00", "0,00", "2941,99", "5547,58"],
+        ["Processing Time", "300,81", "301,72", "301,22", "301,51"],
+        ["End-to-End Latency", "310,41", "314,37", "2949,38", "5565,42"],
       ],
       {
         x: 0.8,
@@ -856,9 +856,9 @@ function buildDeck() {
     s.addText(
       bulletItems(
         [
-          "Processing Time gần như đồng nhất (~306–309 ms), chứng minh điều kiện đối chứng công bằng.",
-          "Async tách hoàn toàn trải nghiệm người dùng khỏi thời gian xử lý nền của Finance.",
-          "Đánh đổi ở tải thấp: E2E của Async chỉ cao hơn Sync ~11 ms (+3,4%) do thêm bước định tuyến AMQP.",
+          "Processing Time đồng nhất tuyệt đối (300,81 vs 301,22 ms), đảm bảo đối chứng công bằng.",
+          "Async nhận trọn 20 đơn chỉ trong ~0,274s (nhanh hơn ~24× so với 6,5s của Sync tuần tự).",
+          "Đánh đổi M/D/1: Vì bơm 20 tin tức thời vào 1 consumer (prefetch=1), Queue Wait P50 lên 2.942 ms.",
         ],
         11.2
       ),
@@ -866,16 +866,16 @@ function buildDeck() {
     );
 
     s.addNotes(
-      "Đức trình bày (45s): Ở tải cơ sở 300ms, Async giúp API phản hồi nhanh gấp 19,2 lần (16,71 ms vs 320,31 ms), trong khi chi phí phụ trội E2E qua RabbitMQ chỉ khoảng 11 ms."
+      "Đức trình bày (45s): Ở KB1 (20 req, delay 300ms), Async rút ngắn API Response P50 ~72 lần (4,31 ms vs 310,41 ms). Phần lớn E2E Async (2949 ms) đến từ Queue Wait của 1 consumer đơn lẻ."
     );
   }
 
   // =========================================================================
-  // SLIDE 9: KB4 BURST TRAFFIC — BIỂU ĐỒ 1 & 2
+  // SLIDE 9: BIỂU ĐỒ 1 & 2 — PHÂN RÃ ĐỘ TRỄ KB1 & SO SÁNH PHẢN HỒI
   // =========================================================================
   {
     const s = pptx.addSlide();
-    addHeader(s, "Phần 3 · Đột biến tải (150 req / 50 concurrent)", "Kịch bản 4: Async giảm API P50 tới 117× và hấp thụ tải bằng Queue", 9, "Đức");
+    addHeader(s, "Phần 3 · Phân rã độ trễ (Biểu đồ 1 & 2)", "API Response vs E2E & Phân rã Queue Wait / Finance Processing (P50)", 9, "Đức");
 
     const c1 = chartPath("chart1_response_vs_e2e.png");
     const c2 = chartPath("chart2_latency_breakdown.png");
@@ -890,7 +890,7 @@ function buildDeck() {
 
     addCard(s, 0.55, 5.85, 12.23, 1.05, { fill: C.AMBER_SOFT, line: C.AMBER });
     s.addText(
-      "Phát hiện quan trọng (Biểu đồ 1 & 2): Dưới tải 150 request đồng thời (delay 300ms), Sync phải giữ kết nối (API P50 = 2.949,4 ms, 42,7% request quá hạn 3s bị 504 Timeout). Async trả 202 trong P50 = 25,1 ms (nhanh gấp 117×), nhưng E2E kéo dài lên P50 = 24.477 ms do 1 consumer (prefetch=1) xả tuần tự — minh chứng rõ đánh đổi giữa độ phản hồi tức thời và độ trễ hoàn tất.",
+      "Phát hiện quan trọng (Biểu đồ 1 & 2): Async tách rời hoàn toàn trải nghiệm người dùng (API P50 = 4,31 ms) khỏi tốc độ xử lý nền của Finance (301,22 ms). Độ trễ E2E (2.949,38 ms) đến từ hàng đợi chờ 1 consumer (prefetch=1) xả tuần tự — muốn giảm E2E chỉ cần scale ngang nhiều consumer (Competing Consumers).",
       {
         x: 0.78,
         y: 5.95,
@@ -905,16 +905,16 @@ function buildDeck() {
     );
 
     s.addNotes(
-      "Đức trình bày (1 phút): Phân tích 2 biểu đồ thực đo của KB4. Nhấn mạnh 2 vế công bằng: Async thắng tuyệt đối về API Response Time (25 ms vs 2.949 ms) và tỷ lệ nhận 100%, nhưng với 1 consumer đơn lẻ thì Queue Wait tăng tuyến tính (~24 giây E2E) — muốn giảm E2E phải scale ngang nhiều consumer."
+      "Đức trình bày (1 phút): Phân tích Biểu đồ 1 và 2 từ số liệu thực đo KB1. Nhấn mạnh 2 vế công bằng: Async thắng tuyệt đối về API Response Time (4,31 ms vs 310,41 ms), còn E2E phụ thuộc số lượng consumer."
     );
   }
 
   // =========================================================================
-  // SLIDE 10: KB2 & KB3 — CHỊU LỖI KHI FINANCE DOWN / SLOW (BIỂU ĐỒ 3 & 4)
+  // SLIDE 10: KB2 DOWNTIME, KB3 PERSISTENCE & KB4 SPIKE 150 (BIỂU ĐỒ 3 & 4)
   // =========================================================================
   {
     const s = pptx.addSlide();
-    addHeader(s, "Phần 3 · Khả năng chịu lỗi Downstream", "Kịch bản 2 (Finance Down) & Kịch bản 3 (Finance Slow 3.500ms)", 10, "Phúc");
+    addHeader(s, "Phần 3 · Chịu lỗi, Bền vững & Tải đỉnh", "KB2 (Finance Down), KB3 (RabbitMQ Restart) & KB4 (Spike 150 req)", 10, "Phúc");
 
     const c3 = chartPath("chart3_downtime_success_rate.png");
     const c4 = chartPath("chart4_spike_load_150.png");
@@ -929,7 +929,7 @@ function buildDeck() {
 
     addCard(s, 0.55, 5.85, 12.23, 1.05, { fill: C.GREEN_SOFT, line: C.GREEN });
     s.addText(
-      "Kết quả định lượng KB2, KB3 & KB4 (Biểu đồ 3 & 4): Khi Finance tắt (KB2), Sync thất bại 100% (503) ngay cả khi bật sync_retry=2; Async tiếp nhận 100% (6/6), lưu đĩa an toàn và tự xả sạch 6/6 hóa đơn khi bật lại. Khi Finance chậm 3.500ms (KB3), Sync 504 Timeout 100%, Async vẫn 100%. Ở tải đột biến 150 req (Biểu đồ 4), Async nhận 100% ổn định còn Sync gặp 42,7% lỗi 504.",
+      "Kết quả định lượng KB2–KB3–KB4: Khi Finance tắt (KB2), Sync lỗi 10/10 (504, treo 30,06s); Async nhận & tự xử lý 10/10 (100%, P50 5,5 ms). Khi restart RabbitMQ ~20,6s (KB3), bảo toàn 10/10 tin. Dưới tải đỉnh 150 req (KB4), Async P95 = 249,81 ms (P50 229,34 ms) nhanh hơn 1,96× Sync không retry (488,63 ms) và 4,90× Sync retry=2 (1.223,38 ms).",
       {
         x: 0.78,
         y: 5.95,
