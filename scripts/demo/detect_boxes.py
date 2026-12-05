@@ -195,17 +195,21 @@ SCENE_MAP = {
 }
 
 SCENES = {
-    1: ["leds", "kpi"],
+    # KPI cards are deliberately NOT boxed: the card that just updated receives an
+    # amber tint, which breaks colour-based card detection (the box then lands on the
+    # neighbouring card). Only regions verified frame by frame are highlighted; the
+    # KPI values are explained by the burned-in captions.
+    1: ["leds"],
     2: ["buttons", "table_top"],
     3: ["buttons", "table_top"],
     4: ["table_band", "queue_wait_col"],
     5: ["leds", "banner", "table_top"],
-    6: ["kpi", "table_band"],
-    7: ["kpi", "table_top"],
-    8: ["kpi", "table_band"],
-    9: ["kpi", "table_top"],
-    10: ["kpi", "table_top"],
-    11: ["kpi", "table_band"],
+    6: ["table_band"],
+    7: ["table_top"],
+    8: ["table_band"],
+    9: ["table_top"],
+    10: ["table_top"],
+    11: ["table_band"],
 }
 
 
