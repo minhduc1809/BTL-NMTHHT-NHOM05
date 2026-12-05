@@ -42,7 +42,7 @@ Hệ thống tuân thủ mô hình *Microservices* với cơ sở dữ liệu t�
 
 ## 3.2. Thiết kế hợp đồng giao tiếp (API Contract & Message Schema)
 
-Toàn bộ hợp đồng dữ liệu giữa `academic-service` và `finance-service` được định nghĩa tập trung bằng Pydantic v2 tại [`shared/schemas.py`](../../shared/schemas.py) và trích xuất tự động ra đặc tả chuẩn OpenAPI 3.1 ([`openapi-academic.yaml`](../openapi/openapi-academic.yaml), [`openapi-finance.yaml`](../openapi/openapi-finance.yaml)) qua công cụ [`scripts/export_openapi.py`](../../scripts/export_openapi.py).
+Toàn bộ hợp đồng dữ liệu giữa `academic-service` và `finance-service` được định nghĩa tập trung bằng Pydantic v2 tại [`shared/schemas.py`](../../shared/schemas.py) và trích xuất tự động ra đặc tả chuẩn OpenAPI 3.1 ([`openapi-academic.yaml`](../openapi/openapi-academic.yaml), [`openapi-finance.yaml`](../openapi/openapi-finance.yaml)) qua công cụ [`scripts/export_openapi.py`](../../scripts/export_openapi.py) `[12]`.
 
 ### 3.2.1. Các Endpoint REST cốt lõi
 
@@ -95,6 +95,7 @@ Cấu hình RabbitMQ được khởi tạo tự động ngay khi Broker khởi c
 4. **Phân tách lỗi độc hại (*Poison Message*) và lỗi tạm thời (*Transient Error*, `CHK-05`, `CHK-11`):**
    - Với thông điệp hỏng định dạng JSON hoặc vi phạm ràng buộc nghiệp vụ (`amount <= 0`, `credits <= 0`, `student_id` rỗng): gọi ngay `await message.nack(requeue=False)` để RabbitMQ chuyển thẳng qua `tuition.dlx` vào `tuition.dlq` (0 lần retry vô ích).
    - Với lỗi tạm thời (`simulate_transient_db_error` hoặc sự cố kết nối CSDL): worker đọc tổng `count` trong mảng header `x-death` (`reason="expired"`, `queue="tuition.retry"`). Nếu `< 3`, worker publish bản tin sang `tuition.retry` (có xác nhận *Publisher Confirm*) rồi mới `ack` bản tin gốc; khi `x-death count >= 3`, worker gọi `nack(requeue=False)` đưa sang `tuition.dlq`, chấm dứt vòng lặp có biên `[1]`, `[4]`.
+5. **Tự động khôi phục kết nối và xử lý an toàn khi đóng kênh (`CHK-09`):** Cả chiều gửi (`academic-service`) lẫn chiều nhận (`finance-consumer`) đều kết nối qua `aio_pika.connect_robust` để tự động nối lại sau khi `rabbitmq` khởi động lại, đồng thời bọc ngoại lệ `(AMQPException, RuntimeError, ConnectionError)` quanh thao tác `ack()`/`nack()` nhằm giữ nguyên thông điệp chưa xác nhận để giao lại mà không làm sập tiến trình `[4]`.
 
 ---
 
@@ -115,7 +116,7 @@ Hai tập tin khởi tạo [`init_academic.sql`](../../infra/postgres/init_acade
 
 ### 3.4.2. Giải thích quyết định tách bảng `processed_requests` (`CHK-01`)
 
-Nếu đặt ràng buộc `UNIQUE(request_id)` cứng trực tiếp trên bảng `tuition_invoices`, PostgreSQL sẽ luôn ném lỗi `UniqueViolationError` ngay cả khi người vận hành muốn **tắt Idempotency** để minh họa trực quan hậu quả tạo 2 hóa đơn trùng ở Kịch bản 5 (`G4-08`). Do đó, nhóm tách khóa duy nhất sang bảng riêng `processed_requests` và thực thi trong cùng một giao dịch ACID tại [`processing.py`](../../finance-service/app/processing.py) `[6]`:
+Nếu đặt ràng buộc `UNIQUE(request_id)` cứng trực tiếp trên bảng `tuition_invoices`, PostgreSQL sẽ luôn ném lỗi `UniqueViolationError` ngay cả khi người vận hành muốn **tắt Idempotency** để minh họa trực quan hậu quả tạo 2 hóa đơn trùng ở Kịch bản 5 (`G4-08`). Do đó, nhóm tách khóa duy nhất sang bảng riêng `processed_requests` và thực thi trong cùng một giao dịch ACID tại [`processing.py`](../../finance-service/app/processing.py) `[6]`, `[9]`:
 
 ```sql
 -- Khi idempotency_enabled = TRUE (trong cùng 1 BEGIN ... COMMIT với INSERT tuition_invoices):
@@ -148,7 +149,7 @@ Năm sơ đồ tuần tự dưới đây mô hình hóa chính xác trình tự 
 
 *Hình 3.3: Sơ đồ tuần tự luồng Đồng bộ khi Finance sập hoặc quá thời gian chờ kèm `sync_retry`.*
 
-Khi `finance-api` ngừng hoạt động hoặc quá tải vượt ngưỡng `3.0s`, ngay cả khi bật `sync_retry` tối đa 2 lần (`backoff = 0.2s`), cả 3 nỗ lực gọi HTTP đều thất bại trong cùng cửa sổ sự cố ngắn, kéo dài thời gian treo kết nối của người dùng và kết thúc bằng mã lỗi `503 CONNECTION_REFUSED` hoặc `504 TIMEOUT` (`CHK-13`).
+Khi `finance-api` ngừng hoạt động hoặc quá tải vượt ngưỡng `3.0s`, ngay cả khi bật `sync_retry` tối đa 2 lần (`backoff = 0.15s`), cả 3 nỗ lực gọi HTTP đều thất bại trong cùng cửa sổ sự cố ngắn, kéo dài thời gian treo kết nối của người dùng và kết thúc bằng mã lỗi `503 CONNECTION_REFUSED` hoặc `504 TIMEOUT` (`CHK-13`).
 
 ### 3.5.3. Luồng 3 — Tích hợp Bất đồng bộ khi Finance tạm ngừng và khôi phục
 
@@ -178,7 +179,7 @@ Thông điệp sai dữ liệu (`amount <= 0`, `credits <= 0`, thiếu `student_
 
 ## 3.6. Chuẩn hóa đo lường độ trễ UTC, Nhật ký JSON và Giám sát Fallback
 
-1. **Năm mốc thời gian UTC & Bốn chỉ số độ trễ (`CHK-08`):** Mọi container đặt `TZ=UTC` và phiên PostgreSQL chạy `SET TIME ZONE 'UTC'`. Hệ thống ghi nhận 5 mốc ISO-8601 mili-giây (`sent_at`, `response_received_at`, `broker_confirmed_at`, `received_at`, `processed_at`) và áp dụng hàm bảo vệ biên `calc_duration_ms(start, end) = round(max(0.0, (end - start) * 1000), 3)` để tách bạch *API Response Time*, *Queue Wait Time*, *Processing Time* và *End-to-End Latency*.
+1. **Năm mốc thời gian UTC & Bốn chỉ số độ trễ (`CHK-08`):** Mọi container đặt `TZ=UTC` và phiên PostgreSQL chạy `SET TIME ZONE 'UTC'`. Hệ thống ghi nhận 5 mốc ISO-8601 mili-giây (`sent_at`, `response_received_at`, `broker_confirmed_at`, `received_at`, `processed_at`) và áp dụng hàm bảo vệ biên `calc_duration_ms(start, end) = round(max(0.0, (end - start) * 1000), 3)` để chống sai số đồng hồ phân tán `[2]` và tách bạch *API Response Time*, *Queue Wait Time*, *Processing Time* cùng *End-to-End Latency*.
 2. **Nhật ký cấu trúc NDJSON gắn Correlation ID (`CHK-14`):** Module dùng chung [`shared/logger.py`](../../shared/logger.py) gắn `JsonLogFormatter` cho cả logger ứng dụng lẫn `root` / `uvicorn` / `aio_pika`, kết hợp `contextvars.ContextVar("request_id")` an toàn đồng thời trên `asyncio` để mọi dòng log in ra `stdout` của cả 3 container Python đều mang đúng `request_id`.
 3. **Giám sát chống treo `0.4s` (`CHK-04`):** Endpoint `GET /monitor/overview` tại [`monitor.py`](../../academic-service/app/routers/monitor.py) truy vấn song song `finance-api` và RabbitMQ Management API bằng `asyncio.gather(..., return_exceptions=True)` với `timeout = 0.4s`. Khi `Finance` bị tắt trong thực nghiệm, API không bao giờ trả lỗi `500` hay làm đơ giao diện mà trả ngay `200 OK` kèm `finance_online: false`, danh sách yêu cầu từ `academic_db` và số lượng tin `Ready` đang tích tụ trong `tuition.queue`.
 
@@ -189,6 +190,7 @@ Thông điệp sai dữ liệu (`amount <= 0`, `credits <= 0`, thiếu `student_
 - `[1]` G. Hohpe and B. Woolf, *Enterprise Integration Patterns: Designing, Building, and Deploying Messaging Solutions*. Boston, MA, USA: Addison-Wesley Professional, 2003.
 - `[2]` M. Kleppmann, *Designing Data-Intensive Applications: The Big Ideas Behind Reliable, Scalable, and Maintainable Systems*. Sebastopol, CA, USA: O'Reilly Media, 2017.
 - `[3]` C. Richardson, *Microservices Patterns: With examples in Java*. Shelter Island, NY, USA: Manning Publications, 2018.
-- `[4]` RabbitMQ Official Documentation, *Reliability Guide, Dead Letter Exchanges & Persistence Configuration*. [Online]. Available: https://www.rabbitmq.com/docs/reliability
-- `[5]` FastAPI Documentation, *Async SQL Databases, Lifespan Events & OpenAPI Generation*. [Online]. Available: https://fastapi.tiangolo.com/
-- `[6]` PostgreSQL Global Development Group, *PostgreSQL 16 Documentation: Date/Time Types (TIMESTAMPTZ) & INSERT ON CONFLICT*. [Online]. Available: https://www.postgresql.org/docs/16/
+- `[4]` RabbitMQ Official Documentation, *AMQP 0-9-1 Model Explained & Reliability Guide (Publisher Confirms, Consumer Acknowledgements, Persistence & Dead Letter Exchanges)*. [Online]. Available: https://www.rabbitmq.com/docs/reliability
+- `[6]` P. A. Bernstein and E. Newcomer, *Principles of Transaction Processing*, 2nd ed. Burlington, MA, USA: Morgan Kaufmann, 2009.
+- `[9]` PostgreSQL Global Development Group, *PostgreSQL 16 Documentation: Concurrency Control (MVCC), Date/Time Types & INSERT ON CONFLICT*. [Online]. Available: https://www.postgresql.org/docs/16/
+- `[12]` S. Ramírez, *FastAPI Documentation: Async SQL Databases, Lifespan Events & OpenAPI Generation*. [Online]. Available: https://fastapi.tiangolo.com/

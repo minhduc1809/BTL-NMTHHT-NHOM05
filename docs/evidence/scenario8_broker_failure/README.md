@@ -29,7 +29,7 @@ Kịch bản 8 kiểm chứng 3 yêu cầu kỹ thuật cốt lõi:
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Pha 1:** Trước sự cố | `healthy` | `ASYNC` | 3 | `202 Accepted` | `QUEUED` (3/3) | `PROCESSED` (3/3) | `13.999 ms` | `606.998 ms` *(nối đuôi `prefetch=1`)* |
 | **Pha 2:** Dừng Broker (`docker stop rabbitmq`) | `exited` | `ASYNC` | 5 | `503 Service Unavailable` | `PUBLISH_FAILED` (5/5) | *Không sang tới Finance* (0/5) | `1004.962 ms` | — |
-| **Pha 3:** Đối chứng khi Broker đang tắt | `exited` | `SYNC` | 2 | `200 OK` | `COMPLETED` (2/2) | `PROCESSED` (2/2) | `325.752 ms` | `310.784 ms` |
+| **Pha 3:** Đối chứng khi Broker đang tắt | `exited` | `SYNC` | 2 | `200 OK` | `COMPLETED` (2/2) | `PROCESSED` (2/2) | `325.752 ms` | `325.752 ms` |
 | **Pha 4:** Khôi phục (`docker start rabbitmq`) | `healthy` | `ASYNC` | 3 | `202 Accepted` | `QUEUED` (3/3) | `PROCESSED` (3/3) | `14.295 ms` | `602.162 ms` |
 
 - **Kiểm toán `CHK-08` (UTC & Độ trễ không âm):** 13/13 dòng có `sent_at` chuẩn UTC ISO-8601 (`.mmmZ`); mọi giá trị `api_response_time_ms`, `queue_wait_time_ms`, `processing_time_ms`, `e2e_latency_ms` đều `>= 0`.

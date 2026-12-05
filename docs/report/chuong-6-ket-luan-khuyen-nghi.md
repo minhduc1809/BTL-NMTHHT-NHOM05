@@ -66,3 +66,4 @@ Từ số liệu thực nghiệm, việc lựa chọn giữa REST API đồng b�
 - `[9]` PostgreSQL Global Development Group, *PostgreSQL 16 Documentation: Concurrency Control (MVCC), Date/Time Types & INSERT ON CONFLICT*. [Online]. Available: https://www.postgresql.org/docs/16/
 - `[10]` Cloud Native Computing Foundation (CNCF), *OpenTelemetry Specification: Context Propagation & Distributed Tracing for Messaging Systems*. [Online]. Available: https://opentelemetry.io/docs/specs/otel/
 - `[11]` Redis Ltd., *Redis Documentation: SET with NX/EX options and Distributed Locks*. [Online]. Available: https://redis.io/docs/latest/commands/set/
+- `[12]` S. Ramírez, *FastAPI Documentation: Async SQL Databases, Lifespan Events & OpenAPI Generation*. [Online]. Available: https://fastapi.tiangolo.com/
