@@ -745,28 +745,11 @@ def build_docx(blocks: list[tuple[str, object]], tmp_dir: Path) -> None:
     doc.add_page_break()
 
     # ---------------- Table of Contents & List of Figures ----------------
-    toc_h = doc.add_paragraph("MỤC LỤC TỔNG QUÁT", style="Heading 1")
+    toc_h = doc.add_paragraph()
     toc_h.paragraph_format.space_before = Pt(0)
+    toc_h.paragraph_format.space_after = Pt(8)
+    _add_docx_runs(toc_h, "MỤC LỤC TỔNG QUÁT", base_size_pt=16.0, base_color=RGBColor(0x0F, 0x17, 0x2A), force_bold=True)
     _add_word_toc_field(doc)
-
-    # Pre-populated clickable-style outline summary so readers in any viewer see the full structure immediately
-    for b_type, b_val in blocks:
-        if b_type == "heading":
-            lvl, h_txt = b_val
-            if h_txt.startswith("BÁO CÁO BÀI TẬP LỚN"):
-                continue
-            if lvl <= 2:
-                tp = doc.add_paragraph()
-                tp.paragraph_format.left_indent = Cm(0.0 if lvl == 1 else 0.7)
-                tp.paragraph_format.space_before = Pt(3 if lvl == 1 else 1)
-                tp.paragraph_format.space_after = Pt(2 if lvl == 1 else 1)
-                _add_docx_runs(
-                    tp,
-                    h_txt,
-                    base_size_pt=10.5 if lvl == 1 else 9.8,
-                    base_color=RGBColor(0x0F, 0x17, 0x2A) if lvl == 1 else RGBColor(0x33, 0x41, 0x55),
-                    force_bold=(lvl == 1),
-                )
 
     # List of Figures
     fig_captions = [b_val[2] for b_type, b_val in blocks if b_type == "image" and b_val[2]]
