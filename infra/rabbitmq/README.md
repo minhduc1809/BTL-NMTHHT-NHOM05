@@ -6,7 +6,7 @@ Thư mục này chứa cấu hình RabbitMQ 3.13 và topology hiện thực hóa
 
 - **`rabbitmq.conf`**: nạp `/etc/rabbitmq/definitions.json` khi broker khởi động, bật AMQP `5672` và Management UI/API `15672`.
 - **`definitions.json`**: tự khai báo vhost `/`, user demo `tuition_app`, quyền trên vhost, 2 exchange bền vững, 3 queue bền vững và 3 binding. Khai báo vhost tường minh là bắt buộc: RabbitMQ không tự tạo default vhost/user cho node mới khi definitions được nạp.
-- Tài khoản AMQP/Management có tag `monitoring` (đọc số liệu Management API), quyền `configure` chỉ cho resource `tuition.*`, quyền `write` cho exchange `tuition.exchange`, và `read` cho queue `tuition.queue`.
+- Tài khoản AMQP/Management có tag `monitoring` (đọc số liệu Management API), quyền `configure` chỉ cho resource `tuition.*`, quyền `write` cho exchange `tuition.exchange`, và `read` cho **toàn bộ queue `tuition.*`** (`tuition.queue`, `tuition.retry`, `tuition.dlq`) — cần thiết để `/monitor/overview` đọc được bộ đếm của cả 3 queue và `/monitor/reset` purge được DLQ/Retry Queue (`G3-12`, `G3-13`).
 
 ## Compose mount and healthcheck
 

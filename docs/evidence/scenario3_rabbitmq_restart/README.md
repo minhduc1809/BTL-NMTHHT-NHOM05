@@ -53,14 +53,14 @@ Script: reset → `docker compose stop finance-api finance-consumer` (để tin 
 
 - [`test3_rabbitmq_restart.csv`](./test3_rabbitmq_restart.csv) — 10 giao dịch chi tiết
 - [`rabbitmq_queue_state.csv`](./rabbitmq_queue_state.csv) — 3 pha bộ đếm queue
-- [`container_logs_scenario3.jsonl`](./container_logs_scenario3.jsonl) — log JSON của consumer/academic (gồm `RABBITMQ_PUBLISHER_READY` sau reconnect)
+- [`container_logs_scenario3.jsonl`](./container_logs_scenario3.jsonl) — log JSON của consumer/academic. Bằng chứng kết nối lại là **5 dòng `CONSUMER_READY`**, trong đó lần cuối `13:41:28.890Z` nằm **sau** thời điểm Broker sống lại (`13:41:26.5Z`). File chỉ có **1** dòng `RABBITMQ_PUBLISHER_READY` (`13:37:35Z` — lúc `academic-service` kết nối ban đầu, trước khi restart) vì Kịch bản 3 **không** publish thêm request Async nào sau khi Broker trở lại.
 
 ---
 
 ## 4. Kiểm toán
 
 - **`CHK-02`:** `docker inspect rabbitmq` cho thấy `hostname=rabbitmq`, env `RABBITMQ_NODENAME=rabbit@rabbitmq`, volume `rabbitmq_data` được mount tại `/var/lib/rabbitmq`. Sau restart, 3 queue `tuition.queue / tuition.retry / tuition.dlq` vẫn tồn tại với `durable=true`.
-- **`CHK-09`:** `finance-consumer` dùng `aio_pika.connect_robust` nên tự reconnect; `academic-service` không bị ảnh hưởng (không cần restart), log có `RABBITMQ_PUBLISHER_READY` với `generation` mới sau khi Broker trở lại.
+- **`CHK-09`:** `finance-consumer` dùng `aio_pika.connect_robust` nên sau khi Broker trở lại container tự khởi động lại và kết nối lại — log ghi `CONSUMER_READY` lúc `13:41:28.890Z`, tức **sau** mốc Broker sống lại `13:41:26.5Z`. `academic-service` không bị ảnh hưởng (không cần restart); log của nó chỉ có **một** `RABBITMQ_PUBLISHER_READY` ở `13:37:35Z` (kết nối ban đầu) vì kịch bản này không gửi request Async nào sau restart.
 - **`CHK-08`:** 10/10 dòng `sent_at` UTC `mmmZ`, mọi chỉ số độ trễ `>= 0`.
 
 ---
