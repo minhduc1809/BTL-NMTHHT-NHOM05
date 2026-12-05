@@ -23,9 +23,9 @@
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
 | **Linh** | System Architect & Academic Service | 18 | 23 | 12 | 14 | 77,8% |
 | **Phúc** | Middleware RabbitMQ & Finance Service | 18 | 17 | 16 | 15 | 83,3% |
-| **Đức** | Dashboard, QA Testing, Benchmark & Báo cáo | 18 | 12 | 15 | 5 | 27,8% |
+| **Đức** | Dashboard, QA Testing, Benchmark & Báo cáo | 18 | 12 | 15 | 10 | 55,6% |
 | **Cả nhóm** | Đầu việc chung & Phối hợp nhóm | 4 | 6 | 4 | 0 | 0,0% |
-| **Tổng cộng** | **Toàn bộ dự án** | **58** | **58** | **47** | **34** | **58,6%** |
+| **Tổng cộng** | **Toàn bộ dự án** | **58** | **58** | **47** | **39** | **67,2%** |
 
 ### 1.3. Thống kê Tiến độ theo Giai đoạn Dự án
 
@@ -33,11 +33,11 @@
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Giai đoạn 1:** Lý thuyết & Thiết kế | 10 | 1 | 0 | 0 | 9 | 90,0% |
 | **Giai đoạn 2:** Hạ tầng & Môi trường | 7 | 0 | 1 | 0 | 6 | 85,7% |
-| **Giai đoạn 3:** Lập trình tích hợp | 15 | 3 | 0 | 0 | 12 | 80,0% |
-| **Giai đoạn 4:** Dashboard & Thực nghiệm | 13 | 7 | 0 | 0 | 6 | 46,2% |
+| **Giai đoạn 3:** Lập trình tích hợp | 15 | 0 | 1 | 0 | 14 | 93,3% |
+| **Giai đoạn 4:** Dashboard & Thực nghiệm | 13 | 4 | 0 | 0 | 9 | 69,2% |
 | **Giai đoạn 5:** Báo cáo học thuật | 7 | 6 | 0 | 0 | 1 | 14,3% |
 | **Giai đoạn 6:** Slide & Bảo vệ | 6 | 6 | 0 | 0 | 0 | 0,0% |
-| **Tổng cộng** | **58** | **23** | **1** | **0** | **34** | **58,6%** |
+| **Tổng cộng** | **58** | **17** | **2** | **0** | **39** | **67,2%** |
 
 ---
 
@@ -89,8 +89,8 @@
 | [x] | `G3-09` | Phân luồng lỗi: Retry Queue (lỗi tạm) vs DLX/DLQ (Poison Message) | Dữ liệu sai (`amount <= 0`, lỗi JSON) gọi `nack(requeue=False)` đẩy thẳng vào `tuition.dlq`; lỗi tạm thời (DB bận giả lập) thử lại qua Retry Queue tối đa 3 lần trước khi sang DLQ | Phúc | Linh | Nhờ AI sinh cấu hình `x-dead-letter-exchange` và đếm header `x-death` | Queue `tuition.dlq` và `tuition.retry` hoạt động chuẩn | Cao |
 | [x] | `G3-10` | Cài đặt cơ chế Crash-Before-ACK thông minh (chống crash-loop) | Khi cờ `simulate_crash_before_ack=true` trong DB VÀ `message.redelivered == False`: lưu xong hóa đơn vào DB rồi thoát tiến trình `os._exit(1)` trước ACK; lần `redelivered=True` chạy tiếp bình thường | Phúc | Đức | Nhờ AI rà soát điều kiện `redelivered` tránh consumer crash vô tận | Cơ chế mô phỏng lặp thông điệp chạy mượt, không treo | Cao |
 | [x] | `G3-11` | Cài đặt cơ chế bật/tắt Idempotency linh hoạt qua `processed_requests` | Trong cùng 1 DB transaction: khi bật Idempotency thì `INSERT processed_requests ON CONFLICT DO NOTHING` (trùng → ghi log `DUPLICATE_SKIPPED` & ACK); khi tắt → bỏ qua bảng khóa để tạo 2 hóa đơn trùng | Phúc | Linh | Dùng AI viết transaction PostgreSQL an toàn chống race condition | Chặn lặp 100% khi bật, tạo 2 dòng trực quan khi tắt | Cao |
-| [ ] | `G3-12` | Viết API `/monitor/overview` với timeout 0.4s & Graceful Fallback | Ghép log `academic_db` + `finance-api` (timeout 0.4s) + RabbitMQ HTTP API `:15672` (timeout 0.4s); khi Finance sập vẫn trả HTTP 200 kèm `sent_at`, chỉ số Ready/Unacked/DLQ và cờ `finance_online: false` | Đức | Linh | Dùng AI viết `asyncio.gather(..., return_exceptions=True)` chống treo | API `/monitor/overview` không bao giờ lỗi 500 khi demo | Cao |
-| [ ] | `G3-13` | Viết API Reset môi trường 1-Click (`/monitor/reset`) & Export CSV | Hỗ trợ xóa sạch dữ liệu 2 DB và purge các queue RabbitMQ qua 1 lệnh để chạy lại demo sạch sẽ + endpoint tải file CSV toàn bộ số liệu đo được | Đức | Linh | Dùng AI viết endpoint gọi RabbitMQ purge API và xuất `StreamingResponse` CSV | API `POST /monitor/reset` & `GET /monitor/export.csv` | Trung bình |
+| [x] | `G3-12` | Viết API `/monitor/overview` với timeout 0.4s & Graceful Fallback | Ghép log `academic_db` + `finance-api` (timeout 0.4s) + RabbitMQ HTTP API `:15672` (timeout 0.4s); khi Finance sập vẫn trả HTTP 200 kèm `sent_at`, chỉ số Ready/Unacked/DLQ và cờ `finance_online: false` | Đức | Linh | Dùng AI viết `asyncio.gather(..., return_exceptions=True)` chống treo | API `/monitor/overview` không bao giờ lỗi 500 khi demo | Cao |
+| [x] | `G3-13` | Viết API Reset môi trường 1-Click (`/monitor/reset`) & Export CSV | Hỗ trợ xóa sạch dữ liệu 2 DB và purge các queue RabbitMQ qua 1 lệnh để chạy lại demo sạch sẽ + endpoint tải file CSV toàn bộ số liệu đo được | Đức | Linh | Dùng AI viết endpoint gọi RabbitMQ purge API và xuất `StreamingResponse` CSV | API `POST /monitor/reset` & `GET /monitor/export.csv` | Trung bình |
 | [x] | `G3-14` | Xuất đặc tả OpenAPI tự động & kiểm tra Swagger UI | Trích xuất file `openapi.yaml`/`json` trực tiếp từ FastAPI `/openapi.json` trong 1 dòng lệnh cho cả Academic và Finance | Linh | Phúc | Dùng AI viết script xuất YAML sạch từ `/openapi.json` | File `docs/openapi-academic.yaml` & `openapi-finance.yaml` | Trung bình |
 | [ ] | `G3-15` | Viết bộ kiểm thử tích hợp tự động (`pytest`) | Viết test tự động kiểm chứng Happy Path Sync/Async, DLQ routing, Idempotency ON/OFF và fallback `/monitor/overview` trước khi chạy benchmark | Đức | Phúc | Dùng AI sinh bộ test `pytest` chạy qua `httpx` và DB | Bộ test `tests/integration/` đạt pass 100% | Trung bình |
 
@@ -100,9 +100,9 @@
 
 | Trạng thái | Mã CV | Đầu việc cụ thể | Mô tả chi tiết & Yêu cầu kỹ thuật | Phụ trách | Hỗ trợ / Review | Cách tận dụng AI | Đầu ra cần nộp | Ưu tiên |
 | :---: | :---: | :--- | :--- | :---: | :---: | :--- | :--- | :---: |
-| [ ] | `G4-01` | Dựng Demo Dashboard (HTML + Tailwind CDN + Vanilla JS) | Giao diện gọn nhẹ phục vụ trực tiếp trên Academic: Form gửi Sync/Async (đơn/batch 20), nút bắn tin lỗi test DLQ, công tắc Crash/Idempotency/Delay/SyncRetry, nút Reset & Export CSV | Đức | Linh | Dùng AI sinh giao diện Dashboard hiện đại, phản hồi mượt | Web Dashboard chạy trực tiếp tại `http://localhost:8001` | Cao |
-| [ ] | `G4-02` | Hiển thị bảng log thời gian thực, đèn trạng thái & 4 chỉ số độ trễ | Auto-polling 1s gọi `/monitor/overview`: đèn xanh/đỏ Finance API, số Consumer, bộ đếm Ready/Unacked/DLQ, bảng log live hiển thị API Response Time, Queue Wait, Processing Time, E2E Latency | Đức | Linh | Dùng AI code bảng tự cập nhật và tô màu thẻ trạng thái trực quan | Bảng theo dõi live trên Dashboard | Cao |
-| [ ] | `G4-03` | Viết script Benchmark tự động (Python `asyncio` / `k6`) | Tự động hóa các bài test tuần tự và song song, tính toán Avg, Min, Max, P50, P95, Success Rate và xuất file CSV công bằng giữa Sync và Async | Đức | Phúc | Dùng AI viết script benchmark `asyncio` xuất bảng thống kê | Bộ script trong thư mục `scripts/benchmark/` | Cao |
+| [x] | `G4-01` | Dựng Demo Dashboard (HTML + Tailwind CDN + Vanilla JS) | Giao diện gọn nhẹ phục vụ trực tiếp trên Academic: Form gửi Sync/Async (đơn/batch 20), nút bắn tin lỗi test DLQ, công tắc Crash/Idempotency/Delay/SyncRetry, nút Reset & Export CSV | Đức | Linh | Dùng AI sinh giao diện Dashboard hiện đại, phản hồi mượt | Web Dashboard chạy trực tiếp tại `http://localhost:8001` | Cao |
+| [x] | `G4-02` | Hiển thị bảng log thời gian thực, đèn trạng thái & 4 chỉ số độ trễ | Auto-polling 1s gọi `/monitor/overview`: đèn xanh/đỏ Finance API, số Consumer, bộ đếm Ready/Unacked/DLQ, bảng log live hiển thị API Response Time, Queue Wait, Processing Time, E2E Latency | Đức | Linh | Dùng AI code bảng tự cập nhật và tô màu thẻ trạng thái trực quan | Bảng theo dõi live trên Dashboard | Cao |
+| [x] | `G4-03` | Viết script Benchmark tự động (Python `asyncio` / `k6`) | Tự động hóa các bài test tuần tự và song song, tính toán Avg, Min, Max, P50, P95, Success Rate và xuất file CSV công bằng giữa Sync và Async | Đức | Phúc | Dùng AI viết script benchmark `asyncio` xuất bảng thống kê | Bộ script trong thư mục `scripts/benchmark/` | Cao |
 | [ ] | `G4-04` | Thực nghiệm Kịch bản 1: Hoạt động bình thường (Baseline) | Gửi 20 req Sync & 20 req Async (delay giả lập 300ms); so sánh API Response Time vs E2E Latency và phân rã Queue Wait Time | Đức | Linh | Dùng AI phân tích bảng thống kê p50/p95 từ file CSV | File `test1_normal.csv` + ảnh chụp Dashboard | Cao |
 | [x] | `G4-05` | Thực nghiệm Kịch bản 2: Finance gián đoạn & khôi phục | Tắt cả 2 container (`docker stop finance-api finance-consumer`) → gửi 10 Sync (lỗi 10/10) & 10 Async (`QUEUED` 10/10, Dashboard vẫn chạy hiển thị `finance_online: false`, Ready: 10) → bật lại cả 2 → xử lý đủ 10/10 | Phúc | Đức | Dùng AI soạn danh sách lệnh tái lập chuẩn từng bước | File `test2_downtime.csv` + ảnh Dashboard & RabbitMQ UI | Cao |
 | [x] | `G4-06` | Thực nghiệm Kịch bản 3: Khởi động lại RabbitMQ (Persistence) | Khi đang có 10 message Ready (Finance đang tắt), chạy `docker restart rabbitmq` → chứng minh nhờ hostname cố định + volume + durable + `delivery_mode=2`, 10 tin nhắn vẫn còn nguyên và consumer tự kết nối lại khi bật | Phúc | Linh | Nhờ AI kiểm tra các điều kiện bền vững Mnesia trong Docker | Ảnh chụp trước & sau khi restart RabbitMQ | Cao |
