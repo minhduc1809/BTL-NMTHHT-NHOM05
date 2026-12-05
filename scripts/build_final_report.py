@@ -154,7 +154,7 @@ def _harmonize_chapters() -> str:
 
 - **Chủ đề 06:** *So sánh tích hợp đồng bộ (REST API) và bất đồng bộ (RabbitMQ) thông qua Middleware*
 - **Bài toán thực nghiệm:** *Truyền yêu cầu tạo khoản học phí từ phân hệ Đào tạo (`Academic Service`) sang phân hệ Tài chính (`Finance Service`)*
-- **Nhóm thực hiện:** **Nhóm 05** (Linh — System Architect & Academic Service · Phúc — Middleware RabbitMQ & Finance Service · Đức — Dashboard, QA Testing, Benchmark & Báo cáo)
+- **Nhóm thực hiện:** **Nhóm 05** (Vũ Thị Diệu Linh – `B24DCCC181` · Đoàn Vũ Phúc – `B24DCCC226` · Trần Lê Minh Đức – `B24DCCC073`)
 - **Quy mô thực nghiệm:** 6 Docker Containers · 8 Kịch bản đối chứng · 549 Giao dịch định lượng (`request_id` truy vết 1–1) · 42/42 Kiểm thử tự động PASS · 15/15 Checklist Kỹ thuật PASS
 """
     parts = [header_md, c12, c3, c4, c5, c6, UNIFIED_IEEE_BIBLIOGRAPHY.strip(), appx]
@@ -543,94 +543,82 @@ def build_docx(blocks: list[tuple[str, object]], tmp_dir: Path) -> None:
         st.paragraph_format.space_before = Pt(sp_before)
         st.paragraph_format.space_after = Pt(sp_after)
 
-    # ---------------- Cover Page ----------------
-    doc.add_paragraph()
+    # ---------------- Cover Page (PTIT Standard Template) ----------------
+    def _add_cover_p(text: str, size_pt: float, *, bold: bool = False, color: RGBColor | None = None, sb: float = 0, sa: float = 0):
+        p = doc.add_paragraph()
+        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p.paragraph_format.space_before = Pt(sb)
+        p.paragraph_format.space_after = Pt(sa)
+        r = p.add_run(text)
+        r.font.name = "Times New Roman"
+        r.font.size = Pt(size_pt)
+        r.bold = bold
+        if color is not None:
+            r.font.color.rgb = color
+        return p
 
-    p_uni = doc.add_paragraph()
-    p_uni.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p_uni.paragraph_format.space_after = Pt(10)
-    r_uni = p_uni.add_run("HỌC VIỆN CÔNG NGHỆ BƯU CHÍNH VIỄN THÔNG\nKHOA CÔNG NGHỆ THÔNG TIN 1")
-    r_uni.font.name = "Arial"
-    r_uni.font.size = Pt(13)
-    r_uni.bold = True
-    r_uni.font.color.rgb = RGBColor(0x1E, 0x3A, 0x8A)
+    ptit_blue = RGBColor(0x1F, 0x4E, 0x79)
+
+    _add_cover_p("HỌC VIỆN CÔNG NGHỆ BƯU CHÍNH VIỄN THÔNG", 14, bold=True, sb=16, sa=3)
+    _add_cover_p("VIỆN KHOA HỌC KỸ THUẬT BƯU ĐIỆN", 13, bold=True, sb=0, sa=4)
+    _add_cover_p("--------oOo--------", 12, bold=False, sb=1, sa=11)
 
     if LOGO_PTIT.exists():
         p_logo = doc.add_paragraph()
         p_logo.alignment = WD_ALIGN_PARAGRAPH.CENTER
         p_logo.paragraph_format.space_before = Pt(4)
-        p_logo.paragraph_format.space_after = Pt(10)
-        p_logo.add_run().add_picture(str(LOGO_PTIT), width=Inches(1.35))
+        p_logo.paragraph_format.space_after = Pt(14)
+        p_logo.add_run().add_picture(str(LOGO_PTIT), width=Cm(4.11), height=Cm(5.21))
 
-    p_sub = doc.add_paragraph()
-    p_sub.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p_sub.paragraph_format.space_before = Pt(10)
-    r_sub = p_sub.add_run("BÁO CÁO BÀI TẬP LỚN\nHỌC PHẦN: NHẬP MÔN TÍCH HỢP HỆ THỐNG")
-    r_sub.font.name = "Arial"
-    r_sub.font.size = Pt(15)
-    r_sub.bold = True
-    r_sub.font.color.rgb = RGBColor(0x33, 0x41, 0x55)
-
-    p_topic = doc.add_paragraph()
-    p_topic.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p_topic.paragraph_format.space_before = Pt(16)
-    p_topic.paragraph_format.space_after = Pt(10)
-    r_t1 = p_topic.add_run("CHỦ ĐỀ 06\n")
-    r_t1.font.name = "Arial"
-    r_t1.font.size = Pt(14)
-    r_t1.bold = True
-    r_t1.font.color.rgb = RGBColor(0xD9, 0x77, 0x06)
-
-    r_t2 = p_topic.add_run(
-        "SO SÁNH TÍCH HỢP ĐỒNG BỘ (REST API) VÀ BẤT ĐỒNG BỘ (RABBITMQ)\n"
-        "THÔNG QUA MIDDLEWARE"
+    _add_cover_p("BÁO CÁO NHÓM BÀI TẬP LỚN", 19, bold=True, color=ptit_blue, sb=6, sa=4)
+    _add_cover_p("HỌC PHẦN: NHẬP MÔN TÍCH HỢP HỆ THỐNG", 14, bold=True, sb=0, sa=12)
+    _add_cover_p("CHỦ ĐỀ 06", 13, bold=True, color=ptit_blue, sb=2, sa=3)
+    _add_cover_p(
+        "SO SÁNH TÍCH HỢP ĐỒNG BỘ (REST API) VÀ BẤT ĐỒNG BỘ (RABBITMQ)\nTHÔNG QUA MIDDLEWARE",
+        14,
+        bold=True,
+        sb=0,
+        sa=18,
     )
-    r_t2.font.name = "Arial"
-    r_t2.font.size = Pt(17)
-    r_t2.bold = True
-    r_t2.font.color.rgb = RGBColor(0x0F, 0x17, 0x2A)
 
-    p_case = doc.add_paragraph()
-    p_case.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p_case.paragraph_format.space_after = Pt(28)
-    r_case = p_case.add_run(
-        "Bài toán thực nghiệm: Truyền yêu cầu tạo khoản học phí từ phân hệ Đào tạo (Academic)\n"
-        "sang phân hệ Tài chính (Finance) trên kiến trúc 6 Docker Containers"
-    )
-    r_case.font.name = "Arial"
-    r_case.font.size = Pt(11.5)
-    r_case.italic = True
-    r_case.font.color.rgb = RGBColor(0x47, 0x55, 0x69)
-
-    # Team info box table on cover
-    cover_tbl = doc.add_table(rows=4, cols=2)
-    cover_tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
-    _set_table_borders(cover_tbl, "94A3B8")
+    # Borderless centered 2-column group info table (matches PTIT cover template)
     cover_rows_data = [
-        ("Nhóm thực hiện", "Nhóm 05"),
-        ("Thành viên 1 — Linh", "System Architect, Academic Service, Kịch bản 8, Chương 3, Chương 6 & Phụ lục"),
-        ("Thành viên 2 — Phúc", "Middleware RabbitMQ, Finance API & Consumer, Kịch bản 2–3–5–6–7, Chương 5 & Live Demo"),
-        ("Thành viên 3 — Đức", "Monitor API, Demo Dashboard, Pytest, Benchmark KB1 & KB4, 5 Biểu đồ, Chương 1–2–4 & Slide"),
+        ("Nhóm / Chủ đề:", "Nhóm 05 – Chủ đề 06"),
+        ("Bài toán thực nghiệm:", "Academic ↔ Finance (6 Docker Containers)"),
+        ("Kiến trúc & Academic:", "Vũ Thị Diệu Linh – B24DCCC181"),
+        ("RabbitMQ & Finance:", "Đoàn Vũ Phúc – B24DCCC226"),
+        ("Monitor, QA & Báo cáo:", "Trần Lê Minh Đức – B24DCCC073"),
     ]
-    col_widths_cm = (Cm(4.8), Cm(11.6))
+    cover_tbl = doc.add_table(rows=len(cover_rows_data), cols=2)
+    cover_tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
+    tbl_pr = cover_tbl._tbl.tblPr
+    tbl_borders = parse_xml(
+        f"<w:tblBorders {nsdecls('w')}>"
+        '<w:top w:val="none" w:sz="0" w:space="0" w:color="auto"/>'
+        '<w:left w:val="none" w:sz="0" w:space="0" w:color="auto"/>'
+        '<w:bottom w:val="none" w:sz="0" w:space="0" w:color="auto"/>'
+        '<w:right w:val="none" w:sz="0" w:space="0" w:color="auto"/>'
+        '<w:insideH w:val="none" w:sz="0" w:space="0" w:color="auto"/>'
+        '<w:insideV w:val="none" w:sz="0" w:space="0" w:color="auto"/>'
+        "</w:tblBorders>"
+    )
+    tbl_pr.append(tbl_borders)
+
+    col_widths_cm = (Cm(5.6), Cm(8.9))
     for idx, (k, v) in enumerate(cover_rows_data):
         row_cells = cover_tbl.rows[idx].cells
         for c_i, txt_val in enumerate((k, v)):
             row_cells[c_i].width = col_widths_cm[c_i]
-            _set_cell_margins(row_cells[c_i], top=100, bottom=100, left=140, right=140)
-            _set_cell_shading(row_cells[c_i], "F1F5F9" if idx == 0 else "FFFFFF")
+            _set_cell_margins(row_cells[c_i], top=60, bottom=60, left=80, right=80)
             cp = row_cells[c_i].paragraphs[0]
-            cp.paragraph_format.space_after = Pt(0)
-            _add_docx_runs(cp, txt_val, base_size_pt=10.5, force_bold=(c_i == 0 or idx == 0))
+            cp.paragraph_format.space_before = Pt(0)
+            cp.paragraph_format.space_after = Pt(2)
+            r = cp.add_run(txt_val)
+            r.font.name = "Times New Roman"
+            r.font.size = Pt(13)
+            r.bold = c_i == 0
 
-    p_date = doc.add_paragraph()
-    p_date.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p_date.paragraph_format.space_before = Pt(42)
-    r_date = p_date.add_run("Hà Nội — Năm 2026")
-    r_date.font.name = "Arial"
-    r_date.font.size = Pt(11.5)
-    r_date.bold = True
-    r_date.font.color.rgb = RGBColor(0x33, 0x41, 0x55)
+    _add_cover_p("HÀ NỘI – 2026", 13, bold=True, sb=58, sa=0)
 
     doc.add_page_break()
 
@@ -847,6 +835,17 @@ def _register_pdf_fonts() -> None:
     )
     pdfmetrics.registerFont(TTFont("ConsolasVN", str(fonts_dir / "consola.ttf")))
     pdfmetrics.registerFont(TTFont("ConsolasVN-Bold", str(fonts_dir / "consolab.ttf")))
+    pdfmetrics.registerFont(TTFont("TimesVN", str(fonts_dir / "times.ttf")))
+    pdfmetrics.registerFont(TTFont("TimesVN-Bold", str(fonts_dir / "timesbd.ttf")))
+    pdfmetrics.registerFont(TTFont("TimesVN-Italic", str(fonts_dir / "timesi.ttf")))
+    pdfmetrics.registerFont(TTFont("TimesVN-BoldItalic", str(fonts_dir / "timesbi.ttf")))
+    pdfmetrics.registerFontFamily(
+        "TimesVN",
+        normal="TimesVN",
+        bold="TimesVN-Bold",
+        italic="TimesVN-Italic",
+        boldItalic="TimesVN-BoldItalic",
+    )
 
 
 def _to_rl_markup(text: str) -> str:
@@ -1019,103 +1018,87 @@ def build_pdf(blocks: list[tuple[str, object]], tmp_dir: Path) -> int:
 
     story: list = []
 
-    # ---------------- Cover Page ----------------
-    story.append(Spacer(1, 0.7 * cm))
+    # ---------------- Cover Page (PTIT Standard Template) ----------------
+    ptit_navy = colors.HexColor("#1F4E79")
+    story.append(Spacer(1, 0.55 * cm))
     story.append(
         RLParagraph(
-            "<b>HỌC VIỆN CÔNG NGHỆ BƯU CHÍNH VIỄN THÔNG<br/>KHOA CÔNG NGHỆ THÔNG TIN 1</b>",
-            ParagraphStyle(
-                "CovUni",
-                fontName="ArialVN-Bold",
-                fontSize=12.5,
-                leading=18,
-                alignment=TA_CENTER,
-                textColor=colors.HexColor("#1e3a8a"),
-            ),
+            "<b>HỌC VIỆN CÔNG NGHỆ BƯU CHÍNH VIỄN THÔNG</b>",
+            ParagraphStyle("CovUni1", fontName="TimesVN-Bold", fontSize=14.0, leading=19, alignment=TA_CENTER, textColor=colors.black, spaceAfter=3),
         )
     )
-    story.append(Spacer(1, 0.35 * cm))
-    story.append(HRFlowable(width="45%", thickness=1.5, color=colors.HexColor("#1e3a8a"), spaceAfter=12))
+    story.append(
+        RLParagraph(
+            "<b>VIỆN KHOA HỌC KỸ THUẬT BƯU ĐIỆN</b>",
+            ParagraphStyle("CovUni2", fontName="TimesVN-Bold", fontSize=13.0, leading=18, alignment=TA_CENTER, textColor=colors.black, spaceAfter=4),
+        )
+    )
+    story.append(
+        RLParagraph(
+            "--------oOo--------",
+            ParagraphStyle("CovSep", fontName="TimesVN", fontSize=12.0, leading=16, alignment=TA_CENTER, textColor=colors.black, spaceAfter=14),
+        )
+    )
     if LOGO_PTIT.exists():
-        logo_img = RLImage(str(LOGO_PTIT), width=3.3 * cm, height=3.3 * cm)
+        logo_img = RLImage(str(LOGO_PTIT), width=4.11 * cm, height=5.21 * cm)
         logo_img.hAlign = "CENTER"
         story.append(logo_img)
-        story.append(Spacer(1, 0.55 * cm))
+        story.append(Spacer(1, 0.65 * cm))
     else:
-        story.append(Spacer(1, 0.9 * cm))
+        story.append(Spacer(1, 1.0 * cm))
     story.append(
         RLParagraph(
-            "<b>BÁO CÁO BÀI TẬP LỚN<br/>HỌC PHẦN: NHẬP MÔN TÍCH HỢP HỆ THỐNG</b>",
-            ParagraphStyle(
-                "CovCourse",
-                fontName="ArialVN-Bold",
-                fontSize=14.0,
-                leading=20,
-                alignment=TA_CENTER,
-                textColor=colors.HexColor("#334155"),
-            ),
+            "<b>BÁO CÁO NHÓM BÀI TẬP LỚN</b>",
+            ParagraphStyle("CovMain", fontName="TimesVN-Bold", fontSize=19.0, leading=25, alignment=TA_CENTER, textColor=ptit_navy, spaceAfter=5),
         )
     )
-    story.append(Spacer(1, 0.65 * cm))
     story.append(
         RLParagraph(
-            '<font color="#d97706" size="13"><b>CHỦ ĐỀ 06</b></font><br/><br/>'
-            "<b>SO SÁNH TÍCH HỢP ĐỒNG BỘ (REST API) VÀ BẤT ĐỒNG BỘ (RABBITMQ) THÔNG QUA MIDDLEWARE</b>",
-            ParagraphStyle(
-                "CovTitle",
-                fontName="ArialVN-Bold",
-                fontSize=16.5,
-                leading=23,
-                alignment=TA_CENTER,
-                textColor=colors.HexColor("#0f172a"),
-            ),
+            "<b>HỌC PHẦN: NHẬP MÔN TÍCH HỢP HỆ THỐNG</b>",
+            ParagraphStyle("CovCourse", fontName="TimesVN-Bold", fontSize=14.0, leading=20, alignment=TA_CENTER, textColor=colors.black, spaceAfter=14),
         )
     )
-    story.append(Spacer(1, 0.5 * cm))
     story.append(
         RLParagraph(
-            "<i>Bài toán thực nghiệm: Truyền yêu cầu tạo khoản học phí từ phân hệ Đào tạo (Academic)<br/>"
-            "sang phân hệ Tài chính (Finance) trên kiến trúc 6 Docker Containers</i>",
-            ParagraphStyle(
-                "CovSub",
-                fontName="ArialVN-Italic",
-                fontSize=10.8,
-                leading=15.5,
-                alignment=TA_CENTER,
-                textColor=colors.HexColor("#475569"),
-            ),
+            "<b>CHỦ ĐỀ 06</b>",
+            ParagraphStyle("CovTopicNo", fontName="TimesVN-Bold", fontSize=13.0, leading=18, alignment=TA_CENTER, textColor=ptit_navy, spaceAfter=4),
         )
     )
-    story.append(Spacer(1, 1.3 * cm))
+    story.append(
+        RLParagraph(
+            "<b>SO SÁNH TÍCH HỢP ĐỒNG BỘ (REST API) VÀ BẤT ĐỒNG BỘ (RABBITMQ)<br/>THÔNG QUA MIDDLEWARE</b>",
+            ParagraphStyle("CovTitle", fontName="TimesVN-Bold", fontSize=14.0, leading=20, alignment=TA_CENTER, textColor=colors.black, spaceAfter=22),
+        )
+    )
 
-    cov_cell_st = ParagraphStyle("CovCell", fontName="ArialVN", fontSize=9.8, leading=13.8, textColor=colors.HexColor("#1e293b"))
+    cov_lbl_st = ParagraphStyle("CovLbl", fontName="TimesVN-Bold", fontSize=13.0, leading=18.5, textColor=colors.black)
+    cov_val_st = ParagraphStyle("CovVal", fontName="TimesVN", fontSize=13.0, leading=18.5, textColor=colors.black)
     cov_data = [
-        [RLParagraph("<b>Nhóm thực hiện</b>", cov_cell_st), RLParagraph("<b>Nhóm 05</b> (549 giao dịch thực nghiệm · 42/42 kiểm thử tự động · 15/15 Checklist PASS)", cov_cell_st)],
-        [RLParagraph("<b>Thành viên 1 — Linh</b>", cov_cell_st), RLParagraph("System Architect, Academic Service, Kịch bản 8, Chương 3, Chương 6 &amp; Phụ lục", cov_cell_st)],
-        [RLParagraph("<b>Thành viên 2 — Phúc</b>", cov_cell_st), RLParagraph("Middleware RabbitMQ, Finance API &amp; Consumer, Kịch bản 2–3–5–6–7, Chương 5 &amp; Live Demo", cov_cell_st)],
-        [RLParagraph("<b>Thành viên 3 — Đức</b>", cov_cell_st), RLParagraph("Monitor API, Demo Dashboard, Pytest, Benchmark KB1 &amp; KB4, 5 Biểu đồ, Chương 1–2–4 &amp; Slide", cov_cell_st)],
+        [RLParagraph("Nhóm / Chủ đề:", cov_lbl_st), RLParagraph("Nhóm 05 – Chủ đề 06", cov_val_st)],
+        [RLParagraph("Bài toán thực nghiệm:", cov_lbl_st), RLParagraph("Academic ↔ Finance (6 Docker Containers)", cov_val_st)],
+        [RLParagraph("Kiến trúc &amp; Academic:", cov_lbl_st), RLParagraph("Vũ Thị Diệu Linh – B24DCCC181", cov_val_st)],
+        [RLParagraph("RabbitMQ &amp; Finance:", cov_lbl_st), RLParagraph("Đoàn Vũ Phúc – B24DCCC226", cov_val_st)],
+        [RLParagraph("Monitor, QA &amp; Báo cáo:", cov_lbl_st), RLParagraph("Trần Lê Minh Đức – B24DCCC073", cov_val_st)],
     ]
-    cov_tbl = RLTable(cov_data, colWidths=[4.6 * cm, usable_w - 4.6 * cm])
+    cov_tbl = RLTable(cov_data, colWidths=[5.6 * cm, 8.9 * cm])
+    cov_tbl.hAlign = "CENTER"
     cov_tbl.setStyle(
         TableStyle(
             [
-                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#f1f5f9")),
-                ("BACKGROUND", (0, 1), (-1, -1), colors.white),
-                ("GRID", (0, 0), (-1, -1), 0.6, colors.HexColor("#94a3b8")),
                 ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-                ("TOPPADDING", (0, 0), (-1, -1), 7),
-                ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
-                ("LEFTPADDING", (0, 0), (-1, -1), 9),
-                ("RIGHTPADDING", (0, 0), (-1, -1), 9),
+                ("TOPPADDING", (0, 0), (-1, -1), 4),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+                ("LEFTPADDING", (0, 0), (-1, -1), 6),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 6),
             ]
         )
     )
     story.append(cov_tbl)
-    story.append(Spacer(1, 2.0 * cm))
+    story.append(Spacer(1, 2.2 * cm))
     story.append(
         RLParagraph(
-            "<b>Hà Nội — Năm 2026</b>",
-            ParagraphStyle("CovDate", fontName="ArialVN-Bold", fontSize=11, alignment=TA_CENTER, textColor=colors.HexColor("#334155")),
+            "<b>HÀ NỘI – 2026</b>",
+            ParagraphStyle("CovDate", fontName="TimesVN-Bold", fontSize=13.0, alignment=TA_CENTER, textColor=colors.black),
         )
     )
     story.append(PageBreak())
