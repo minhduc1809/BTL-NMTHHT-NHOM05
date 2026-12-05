@@ -57,6 +57,42 @@ OUT_MD = REPORT_DIR / "BAO_CAO_HOAN_CHINH_NHOM05_CHU_DE_06.md"
 OUT_DOCX = REPORT_DIR / "BAO_CAO_HOAN_CHINH_NHOM05_CHU_DE_06.docx"
 OUT_PDF = REPORT_DIR / "BAO_CAO_HOAN_CHINH_NHOM05_CHU_DE_06.pdf"
 
+ABSTRACT_TEXT = (
+    "Báo cáo này trình bày nghiên cứu lý thuyết và đánh giá thực nghiệm đối chứng giữa hai mô hình tích hợp hệ thống phân tán phổ biến: "
+    "tích hợp đồng bộ qua REST API và tích hợp bất đồng bộ qua Message-Oriented Middleware (RabbitMQ/AMQP), trên bài toán thực tế truyền yêu cầu "
+    "tạo khoản học phí từ phân hệ Đào tạo (Academic Service) sang phân hệ Tài chính (Finance Service). "
+    "Nhóm thực hiện xây dựng hạ tầng thực nghiệm gồm 6 Docker Containers theo kiến trúc Database-per-Service, dùng chung một hàm nghiệp vụ lõi "
+    "và đồng bộ mốc thời gian UTC nhằm tách bạch 4 chỉ số độ trễ (API Response Time, Queue Wait Time, Processing Time, End-to-End Latency) "
+    "qua 8 kịch bản đối chứng với 549 giao dịch có truy vết request_id 1–1 cùng 42/42 kiểm thử tự động đạt chuẩn. "
+    "Kết quả thực nghiệm chứng minh tích hợp bất đồng bộ rút ngắn thời gian phản hồi API gấp 19,2 lần ở tải cơ sở (16,71 ms so với 320,31 ms) "
+    "và gấp 117 lần dưới tải đột biến 150 yêu cầu (P50 = 25,1 ms so với 2.949,4 ms), đồng thời đạt tỷ lệ tiếp nhận 100% khi phân hệ Tài chính gián đoạn "
+    "hoặc xử lý chậm 3.500 ms. Bên cạnh đó, thực nghiệm cũng định lượng khách quan các đánh đổi bắt buộc của kiến trúc hàng đợi: hiện tượng trùng lặp hóa đơn "
+    "theo ngữ nghĩa At-least-once khi consumer gặp sự cố trước bước ACK (được triệt tiêu hoàn toàn bằng bảng khóa processed_requests nguyên tử), "
+    "cách ly Poison Message qua Dead Letter Queue (tuition.dlq), và rủi ro điểm lỗi đơn (SPOF) khi chính RabbitMQ ngừng hoạt động "
+    "(Async trả 503 PUBLISH_FAILED trong khi Sync vẫn hoàn tất 200 OK sau 325,75 ms). Từ đó, báo cáo đề xuất Ma trận quyết định lựa chọn kiến trúc "
+    "(Sync, Async, Hybrid) cùng lộ trình nâng cấp Production với Transactional Outbox Pattern và Quorum Queues."
+)
+
+KEYWORDS_TEXT = (
+    "Tích hợp hệ thống (System Integration); REST API đồng bộ; RabbitMQ bất đồng bộ (MOM); "
+    "Lũy đẳng (Idempotent Consumer); Chịu lỗi và Dead Letter Queue (DLQ)."
+)
+
+ABBREVIATIONS_ROWS = [
+    ("ACK / NACK", "Acknowledgement / Negative Acknowledgement — Xác nhận / Từ chối xử lý thông điệp AMQP"),
+    ("AMQP", "Advanced Message Queuing Protocol — Giao thức hàng đợi thông điệp nâng cao (0-9-1)"),
+    ("API", "Application Programming Interface — Giao diện lập trình ứng dụng"),
+    ("CSV", "Comma-Separated Values — Định dạng tệp dữ liệu bảng phân tách bằng dấu phẩy"),
+    ("DLQ / DLX", "Dead Letter Queue / Dead Letter Exchange — Hàng đợi / Bộ định tuyến cách ly thông điệp lỗi"),
+    ("E2E", "End-to-End Latency — Tổng độ trễ đầu cuối từ lúc gửi yêu cầu đến khi hoàn tất ghi CSDL"),
+    ("HTTP", "Hypertext Transfer Protocol — Giao thức truyền tải siêu văn bản"),
+    ("MOM", "Message-Oriented Middleware — Phần mềm trung gian hướng thông điệp"),
+    ("REST", "Representational State Transfer — Kiến trúc dịch vụ web hướng tài nguyên"),
+    ("SPOF", "Single Point of Failure — Điểm lỗi đơn làm gián đoạn toàn tuyến tích hợp"),
+    ("TTL", "Time-To-Live — Thời gian sống của thông điệp trong hàng đợi trước khi định tuyến lại"),
+    ("UTC", "Coordinated Universal Time — Giờ phối hợp quốc tế (chuẩn ISO-8601 mili-giây)"),
+]
+
 UNIFIED_IEEE_BIBLIOGRAPHY = """# DANH MỤC TÀI LIỆU THAM KHẢO (CHUẨN IEEE)
 
 - `[1]` G. Hohpe and B. Woolf, *Enterprise Integration Patterns: Designing, Building, and Deploying Messaging Solutions*. Boston, MA, USA: Addison-Wesley Professional, 2003.
@@ -157,7 +193,16 @@ def _harmonize_chapters() -> str:
 - **Nhóm thực hiện:** **Nhóm 05** (Vũ Thị Diệu Linh – `B24DCCC181` · Đoàn Vũ Phúc – `B24DCCC226` · Trần Lê Minh Đức – `B24DCCC073`)
 - **Quy mô thực nghiệm:** 6 Docker Containers · 8 Kịch bản đối chứng · 549 Giao dịch định lượng (`request_id` truy vết 1–1) · 42/42 Kiểm thử tự động PASS · 15/15 Checklist Kỹ thuật PASS
 """
-    parts = [header_md, c12, c3, c4, c5, c6, UNIFIED_IEEE_BIBLIOGRAPHY.strip(), appx]
+    abstract_md = (
+        "## TÓM TẮT\n\n"
+        f"{ABSTRACT_TEXT}\n\n"
+        f"**Từ khóa:** *{KEYWORDS_TEXT}*\n\n"
+        "## DANH MỤC TỪ VIẾT TẮT\n\n"
+        "| Từ viết tắt | Giải thích đầy đủ |\n"
+        "| :--- | :--- |\n"
+        + "\n".join(f"| `{k}` | {v} |" for k, v in ABBREVIATIONS_ROWS)
+    )
+    parts = [header_md, abstract_md, c12, c3, c4, c5, c6, UNIFIED_IEEE_BIBLIOGRAPHY.strip(), appx]
     return "\n\n---\n\n".join(parts) + "\n"
 
 
@@ -434,7 +479,7 @@ def _add_docx_runs(para, text: str, *, base_size_pt: float = 11.0, base_color: R
             if force_bold:
                 run.bold = True
         else:
-            run.font.name = "Arial"
+            run.font.name = "Times New Roman"
             run.font.size = Pt(base_size_pt)
             if base_color is not None:
                 run.font.color.rgb = base_color
@@ -481,13 +526,13 @@ def _add_page_number_footer(section) -> None:
     fp = footer.paragraphs[0]
     fp.alignment = WD_ALIGN_PARAGRAPH.RIGHT
     r1 = fp.add_run("BTL Nhập môn Tích hợp Hệ thống — Nhóm 05 (Chủ đề 06)   |   Trang ")
-    r1.font.name = "Arial"
-    r1.font.size = Pt(8.5)
+    r1.font.name = "Times New Roman"
+    r1.font.size = Pt(9.0)
     r1.font.color.rgb = RGBColor(0x64, 0x74, 0x8B)
 
     fld_run = fp.add_run()
-    fld_run.font.name = "Arial"
-    fld_run.font.size = Pt(8.5)
+    fld_run.font.name = "Times New Roman"
+    fld_run.font.size = Pt(9.0)
     fld_run.font.color.rgb = RGBColor(0x33, 0x41, 0x55)
     b = OxmlElement("w:fldChar")
     b.set(qn("w:fldCharType"), "begin")
@@ -519,24 +564,25 @@ def build_docx(blocks: list[tuple[str, object]], tmp_dir: Path) -> None:
     hp = header.paragraphs[0]
     hp.alignment = WD_ALIGN_PARAGRAPH.RIGHT
     hr = hp.add_run("CHỦ ĐỀ 06: TÍCH HỢP ĐỒNG BỘ (REST) VÀ BẤT ĐỒNG BỘ (RABBITMQ) — NHÓM 05")
-    hr.font.name = "Arial"
-    hr.font.size = Pt(8.5)
+    hr.font.name = "Times New Roman"
+    hr.font.size = Pt(9.0)
     hr.font.color.rgb = RGBColor(0x64, 0x74, 0x8B)
     _add_page_number_footer(section)
 
-    # Normal & Heading styles
+    # Normal & Heading styles (Times New Roman Unicode standard)
     normal = doc.styles["Normal"]
-    normal.font.name = "Arial"
-    normal.font.size = Pt(11)
+    normal.font.name = "Times New Roman"
+    normal.font.size = Pt(12)
     normal.font.color.rgb = RGBColor(0x1E, 0x29, 0x3B)
+    normal.paragraph_format.line_spacing = 1.3
 
     for lvl, sz, color_rgb, sp_before, sp_after in (
         (1, 16, RGBColor(0x0F, 0x17, 0x2A), 16, 8),
-        (2, 13.5, RGBColor(0x1E, 0x3A, 0x8A), 14, 6),
-        (3, 11.8, RGBColor(0x0F, 0x17, 0x2A), 10, 4),
+        (2, 14, RGBColor(0x1E, 0x3A, 0x8A), 14, 6),
+        (3, 12.5, RGBColor(0x0F, 0x17, 0x2A), 10, 4),
     ):
         st = doc.styles[f"Heading {lvl}"]
-        st.font.name = "Arial"
+        st.font.name = "Times New Roman"
         st.font.size = Pt(sz)
         st.font.bold = True
         st.font.color.rgb = color_rgb
@@ -622,6 +668,44 @@ def build_docx(blocks: list[tuple[str, object]], tmp_dir: Path) -> None:
 
     doc.add_page_break()
 
+    # ---------------- Abstract, Keywords & Abbreviations ----------------
+    abs_h = doc.add_paragraph("TÓM TẮT", style="Heading 1")
+    abs_h.paragraph_format.space_before = Pt(0)
+    p_abs = doc.add_paragraph()
+    p_abs.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+    p_abs.paragraph_format.space_after = Pt(8)
+    _add_docx_runs(p_abs, ABSTRACT_TEXT, base_size_pt=12.0)
+
+    p_kw = doc.add_paragraph()
+    p_kw.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+    p_kw.paragraph_format.space_after = Pt(14)
+    _add_docx_runs(p_kw, f"**Từ khóa:** *{KEYWORDS_TEXT}*", base_size_pt=11.5)
+
+    abb_h = doc.add_paragraph("DANH MỤC TỪ VIẾT TẮT", style="Heading 1")
+    abb_h.paragraph_format.space_before = Pt(6)
+    abb_tbl = doc.add_table(rows=len(ABBREVIATIONS_ROWS) + 1, cols=2)
+    abb_tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
+    _set_table_borders(abb_tbl, "CBD5E1")
+    for c_i, htxt in enumerate(("Từ viết tắt", "Giải thích đầy đủ")):
+        cell = abb_tbl.rows[0].cells[c_i]
+        cell.width = Cm(3.4) if c_i == 0 else Cm(13.2)
+        _set_cell_shading(cell, "1F4E79")
+        _set_cell_margins(cell, top=70, bottom=70, left=100, right=100)
+        cp = cell.paragraphs[0]
+        cp.paragraph_format.space_after = Pt(0)
+        _add_docx_runs(cp, htxt, base_size_pt=10.5, base_color=RGBColor(0xFF, 0xFF, 0xFF), force_bold=True)
+    for r_i, (k, v) in enumerate(ABBREVIATIONS_ROWS, start=1):
+        for c_i, val in enumerate((k, v)):
+            cell = abb_tbl.rows[r_i].cells[c_i]
+            cell.width = Cm(3.4) if c_i == 0 else Cm(13.2)
+            _set_cell_shading(cell, "F8FAFC" if r_i % 2 == 0 else "FFFFFF")
+            _set_cell_margins(cell, top=55, bottom=55, left=100, right=100)
+            cp = cell.paragraphs[0]
+            cp.paragraph_format.space_after = Pt(0)
+            _add_docx_runs(cp, val, base_size_pt=10.5, force_bold=(c_i == 0))
+
+    doc.add_page_break()
+
     # ---------------- Table of Contents & List of Figures ----------------
     toc_h = doc.add_paragraph("MỤC LỤC TỔNG QUÁT", style="Heading 1")
     toc_h.paragraph_format.space_before = Pt(0)
@@ -697,7 +781,7 @@ def build_docx(blocks: list[tuple[str, object]], tmp_dir: Path) -> None:
             prefix = f"{marker} " if is_num else "• "
             r_pre = p.add_run(prefix)
             r_pre.bold = is_num
-            r_pre.font.name = "Arial"
+            r_pre.font.name = "Times New Roman"
             r_pre.font.size = Pt(10.8)
             _add_docx_runs(p, item_txt, base_size_pt=10.8)
 
@@ -893,7 +977,7 @@ class _NumberedReportCanvas(rl_canvas.Canvas):
         self.line(2.0 * cm, h - 1.55 * cm, w - 1.8 * cm, h - 1.55 * cm)
         self.line(2.0 * cm, 1.55 * cm, w - 1.8 * cm, 1.55 * cm)
 
-        self.setFont("ArialVN", 8.2)
+        self.setFont("TimesVN", 8.8)
         self.setFillColor(colors.HexColor("#64748b"))
         self.drawRightString(
             w - 1.8 * cm,
@@ -926,6 +1010,7 @@ def build_pdf(blocks: list[tuple[str, object]], tmp_dir: Path) -> int:
                     key = f"sec_{ id(flowable) }"
                     self.canv.bookmarkPage(key)
                     plain_txt = re.sub(r"<[^>]+>", "", flowable.getPlainText())
+                    self.canv.addOutlineEntry(plain_txt, key, level=lvl, closed=(lvl >= 1))
                     self.notify("TOCEntry", (lvl, plain_txt, self.page, key))
 
     doc = _AcademicDocTemplate(
@@ -945,19 +1030,19 @@ def build_pdf(blocks: list[tuple[str, object]], tmp_dir: Path) -> int:
     st_body = ParagraphStyle(
         "BodyVN",
         parent=base_styles["Normal"],
-        fontName="ArialVN",
-        fontSize=10.2,
-        leading=14.8,
+        fontName="TimesVN",
+        fontSize=10.8,
+        leading=15.5,
         textColor=colors.HexColor("#1e293b"),
         alignment=TA_JUSTIFY,
-        spaceAfter=5,
+        spaceAfter=5.5,
     )
     st_h1 = ParagraphStyle(
         "H1",
         parent=st_body,
-        fontName="ArialVN-Bold",
-        fontSize=15.0,
-        leading=20.0,
+        fontName="TimesVN-Bold",
+        fontSize=15.5,
+        leading=21.0,
         textColor=colors.HexColor("#0f172a"),
         alignment=TA_LEFT,
         spaceBefore=6,
@@ -967,10 +1052,10 @@ def build_pdf(blocks: list[tuple[str, object]], tmp_dir: Path) -> int:
     st_h2 = ParagraphStyle(
         "H2",
         parent=st_body,
-        fontName="ArialVN-Bold",
-        fontSize=12.5,
-        leading=17.0,
-        textColor=colors.HexColor("#1e3a8a"),
+        fontName="TimesVN-Bold",
+        fontSize=13.0,
+        leading=17.5,
+        textColor=colors.HexColor("#1F4E79"),
         alignment=TA_LEFT,
         spaceBefore=11,
         spaceAfter=6,
@@ -979,9 +1064,9 @@ def build_pdf(blocks: list[tuple[str, object]], tmp_dir: Path) -> int:
     st_h3 = ParagraphStyle(
         "H3",
         parent=st_body,
-        fontName="ArialVN-Bold",
-        fontSize=11.0,
-        leading=15.0,
+        fontName="TimesVN-Bold",
+        fontSize=11.5,
+        leading=15.5,
         textColor=colors.HexColor("#0f172a"),
         alignment=TA_LEFT,
         spaceBefore=8,
@@ -991,8 +1076,8 @@ def build_pdf(blocks: list[tuple[str, object]], tmp_dir: Path) -> int:
     st_quote = ParagraphStyle(
         "QuoteVN",
         parent=st_body,
-        fontSize=9.5,
-        leading=13.8,
+        fontSize=10.0,
+        leading=14.5,
         textColor=colors.HexColor("#334155"),
         alignment=TA_JUSTIFY,
         spaceAfter=0,
@@ -1007,9 +1092,9 @@ def build_pdf(blocks: list[tuple[str, object]], tmp_dir: Path) -> int:
     st_caption = ParagraphStyle(
         "CapVN",
         parent=st_body,
-        fontName="ArialVN-Italic",
-        fontSize=9.2,
-        leading=13.0,
+        fontName="TimesVN-Italic",
+        fontSize=9.8,
+        leading=13.5,
         textColor=colors.HexColor("#475569"),
         alignment=TA_CENTER,
         spaceBefore=3,
@@ -1103,18 +1188,54 @@ def build_pdf(blocks: list[tuple[str, object]], tmp_dir: Path) -> int:
     )
     story.append(PageBreak())
 
+    # ---------------- Abstract, Keywords & Abbreviations ----------------
+    story.append(RLParagraph("TÓM TẮT", st_h1))
+    story.append(HRFlowable(width="100%", thickness=1.0, color=colors.HexColor("#cbd5e1"), spaceAfter=8))
+    story.append(RLParagraph(html.escape(ABSTRACT_TEXT), st_body))
+    story.append(
+        RLParagraph(
+            f"<b>Từ khóa:</b> <i>{html.escape(KEYWORDS_TEXT)}</i>",
+            ParagraphStyle("KwVN", parent=st_body, spaceBefore=4, spaceAfter=12),
+        )
+    )
+
+    story.append(RLParagraph("DANH MỤC TỪ VIẾT TẮT", st_h1))
+    story.append(HRFlowable(width="100%", thickness=1.0, color=colors.HexColor("#cbd5e1"), spaceAfter=8))
+    abb_th_st = ParagraphStyle("AbbTH", fontName="TimesVN-Bold", fontSize=9.8, leading=13.5, textColor=colors.white)
+    abb_td_st = ParagraphStyle("AbbTD", fontName="TimesVN", fontSize=9.6, leading=13.5, textColor=colors.HexColor("#1e293b"))
+    abb_rows = [[RLParagraph("Từ viết tắt", abb_th_st), RLParagraph("Giải thích đầy đủ", abb_th_st)]]
+    for k, v in ABBREVIATIONS_ROWS:
+        abb_rows.append([RLParagraph(f"<b>{html.escape(k)}</b>", abb_td_st), RLParagraph(html.escape(v), abb_td_st)])
+    abb_tbl = RLTable(abb_rows, colWidths=[3.4 * cm, usable_w - 3.4 * cm], repeatRows=1)
+    abb_tbl.setStyle(
+        TableStyle(
+            [
+                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1F4E79")),
+                ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#f8fafc")]),
+                ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#cbd5e1")),
+                ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                ("TOPPADDING", (0, 0), (-1, -1), 4),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+                ("LEFTPADDING", (0, 0), (-1, -1), 6),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 6),
+            ]
+        )
+    )
+    story.append(abb_tbl)
+    story.append(PageBreak())
+
     # ---------------- Auto-Numbered Table of Contents ----------------
     story.append(
         RLParagraph(
             "MỤC LỤC TỔNG QUÁT",
-            ParagraphStyle("TOCTitle", fontName="ArialVN-Bold", fontSize=15, leading=20, textColor=colors.HexColor("#0f172a"), spaceAfter=10),
+            ParagraphStyle("TOCTitle", fontName="TimesVN-Bold", fontSize=15.5, leading=21, textColor=colors.HexColor("#0f172a"), spaceAfter=10),
         )
     )
     toc = RLTableOfContents()
     toc.levelStyles = [
-        ParagraphStyle("TOCLvl0", fontName="ArialVN-Bold", fontSize=10.2, leading=15, leftIndent=0, firstLineIndent=0, spaceBefore=4, textColor=colors.HexColor("#0f172a")),
-        ParagraphStyle("TOCLvl1", fontName="ArialVN", fontSize=9.6, leading=13.5, leftIndent=14, firstLineIndent=0, spaceBefore=1, textColor=colors.HexColor("#334155")),
-        ParagraphStyle("TOCLvl2", fontName="ArialVN", fontSize=9.0, leading=12.5, leftIndent=28, firstLineIndent=0, spaceBefore=0, textColor=colors.HexColor("#475569")),
+        ParagraphStyle("TOCLvl0", fontName="TimesVN-Bold", fontSize=10.8, leading=15.5, leftIndent=0, firstLineIndent=0, spaceBefore=4, textColor=colors.HexColor("#0f172a")),
+        ParagraphStyle("TOCLvl1", fontName="TimesVN", fontSize=10.0, leading=14.0, leftIndent=14, firstLineIndent=0, spaceBefore=1, textColor=colors.HexColor("#334155")),
+        ParagraphStyle("TOCLvl2", fontName="TimesVN", fontSize=9.4, leading=13.0, leftIndent=28, firstLineIndent=0, spaceBefore=0, textColor=colors.HexColor("#475569")),
     ]
     story.append(toc)
 
@@ -1203,8 +1324,8 @@ def build_pdf(blocks: list[tuple[str, object]], tmp_dir: Path) -> int:
             n_cols = len(rows_data[0])
             font_sz = 7.4 if n_cols >= 8 else (8.0 if n_cols >= 6 else (8.6 if n_cols >= 4 else 9.2))
             lead_sz = font_sz + 3.0
-            th_st = ParagraphStyle("TH", fontName="ArialVN-Bold", fontSize=font_sz, leading=lead_sz, textColor=colors.white, alignment=TA_LEFT)
-            td_st = ParagraphStyle("TD", fontName="ArialVN", fontSize=font_sz, leading=lead_sz, textColor=colors.HexColor("#1e293b"), alignment=TA_LEFT)
+            th_st = ParagraphStyle("TH", fontName="TimesVN-Bold", fontSize=font_sz, leading=lead_sz, textColor=colors.white, alignment=TA_LEFT)
+            td_st = ParagraphStyle("TD", fontName="TimesVN", fontSize=font_sz, leading=lead_sz, textColor=colors.HexColor("#1e293b"), alignment=TA_LEFT)
 
             col_weights = []
             for c_idx in range(n_cols):

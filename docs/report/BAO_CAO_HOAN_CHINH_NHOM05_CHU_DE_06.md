@@ -8,6 +8,31 @@
 
 ---
 
+## TÓM TẮT
+
+Báo cáo này trình bày nghiên cứu lý thuyết và đánh giá thực nghiệm đối chứng giữa hai mô hình tích hợp hệ thống phân tán phổ biến: tích hợp đồng bộ qua REST API và tích hợp bất đồng bộ qua Message-Oriented Middleware (RabbitMQ/AMQP), trên bài toán thực tế truyền yêu cầu tạo khoản học phí từ phân hệ Đào tạo (Academic Service) sang phân hệ Tài chính (Finance Service). Nhóm thực hiện xây dựng hạ tầng thực nghiệm gồm 6 Docker Containers theo kiến trúc Database-per-Service, dùng chung một hàm nghiệp vụ lõi và đồng bộ mốc thời gian UTC nhằm tách bạch 4 chỉ số độ trễ (API Response Time, Queue Wait Time, Processing Time, End-to-End Latency) qua 8 kịch bản đối chứng với 549 giao dịch có truy vết request_id 1–1 cùng 42/42 kiểm thử tự động đạt chuẩn. Kết quả thực nghiệm chứng minh tích hợp bất đồng bộ rút ngắn thời gian phản hồi API gấp 19,2 lần ở tải cơ sở (16,71 ms so với 320,31 ms) và gấp 117 lần dưới tải đột biến 150 yêu cầu (P50 = 25,1 ms so với 2.949,4 ms), đồng thời đạt tỷ lệ tiếp nhận 100% khi phân hệ Tài chính gián đoạn hoặc xử lý chậm 3.500 ms. Bên cạnh đó, thực nghiệm cũng định lượng khách quan các đánh đổi bắt buộc của kiến trúc hàng đợi: hiện tượng trùng lặp hóa đơn theo ngữ nghĩa At-least-once khi consumer gặp sự cố trước bước ACK (được triệt tiêu hoàn toàn bằng bảng khóa processed_requests nguyên tử), cách ly Poison Message qua Dead Letter Queue (tuition.dlq), và rủi ro điểm lỗi đơn (SPOF) khi chính RabbitMQ ngừng hoạt động (Async trả 503 PUBLISH_FAILED trong khi Sync vẫn hoàn tất 200 OK sau 325,75 ms). Từ đó, báo cáo đề xuất Ma trận quyết định lựa chọn kiến trúc (Sync, Async, Hybrid) cùng lộ trình nâng cấp Production với Transactional Outbox Pattern và Quorum Queues.
+
+**Từ khóa:** *Tích hợp hệ thống (System Integration); REST API đồng bộ; RabbitMQ bất đồng bộ (MOM); Lũy đẳng (Idempotent Consumer); Chịu lỗi và Dead Letter Queue (DLQ).*
+
+## DANH MỤC TỪ VIẾT TẮT
+
+| Từ viết tắt | Giải thích đầy đủ |
+| :--- | :--- |
+| `ACK / NACK` | Acknowledgement / Negative Acknowledgement — Xác nhận / Từ chối xử lý thông điệp AMQP |
+| `AMQP` | Advanced Message Queuing Protocol — Giao thức hàng đợi thông điệp nâng cao (0-9-1) |
+| `API` | Application Programming Interface — Giao diện lập trình ứng dụng |
+| `CSV` | Comma-Separated Values — Định dạng tệp dữ liệu bảng phân tách bằng dấu phẩy |
+| `DLQ / DLX` | Dead Letter Queue / Dead Letter Exchange — Hàng đợi / Bộ định tuyến cách ly thông điệp lỗi |
+| `E2E` | End-to-End Latency — Tổng độ trễ đầu cuối từ lúc gửi yêu cầu đến khi hoàn tất ghi CSDL |
+| `HTTP` | Hypertext Transfer Protocol — Giao thức truyền tải siêu văn bản |
+| `MOM` | Message-Oriented Middleware — Phần mềm trung gian hướng thông điệp |
+| `REST` | Representational State Transfer — Kiến trúc dịch vụ web hướng tài nguyên |
+| `SPOF` | Single Point of Failure — Điểm lỗi đơn làm gián đoạn toàn tuyến tích hợp |
+| `TTL` | Time-To-Live — Thời gian sống của thông điệp trong hàng đợi trước khi định tuyến lại |
+| `UTC` | Coordinated Universal Time — Giờ phối hợp quốc tế (chuẩn ISO-8601 mili-giây) |
+
+---
+
 # CHƯƠNG 1. ĐẶT VẤN ĐỀ VÀ TỔNG QUAN BÀI TOÁN
 
 ## 1.1. Bối cảnh thực tiễn của bài toán tích hợp `Academic` ↔ `Finance`
