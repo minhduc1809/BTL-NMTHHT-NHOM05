@@ -30,7 +30,7 @@ Toàn bộ thí nghiệm được thực thi cục bộ trên Docker Desktop (`v
 
 Trước khi khởi chạy bộ benchmark, hệ thống đã vượt qua hai vòng kiểm định tự động bắt buộc:
 - **Smoke Test hạ tầng (`G2-07` — `scripts/check_env.sh --up --timeout 120`):** Đạt **18/18 bài kiểm tra PASS** — xác nhận đủ 6/6 container ở trạng thái `running (healthy)`, tên node cố định `rabbit@rabbitmq` (`CHK-02`), 3 queue bền vững (`tuition.queue`, `tuition.retry`, `tuition.dlq`), `consumers = 1`, cấu trúc schema không đặt `UNIQUE(request_id)` trên `tuition_invoices` (`CHK-01`), và kết nối mạng nội bộ `btl_net` thông suốt.
-- **Kiểm thử tích hợp & Checklist kỹ thuật (`G3-15` — [`tests/integration/`](../../tests/integration/README.md)):** Đạt **42/42 bài kiểm tra PASS** khi chạy với cờ bắt buộc `LIVE_E2E=1` (gồm **39/39 bài kiểm thử offline** cho hợp đồng API, Idempotency/Retry, thứ tự purge→reset, xác thực token/host, chống CSV formula injection, ánh xạ `retry_attempt` Async và 5 checklist `CHK-04, 06, 12, 13, 15`; cộng **3/3 bài E2E `@pytest.mark.live`** chạy trực tiếp trên 6 container sống cho Happy Path Sync/Async + Export CSV, Idempotency ON vs OFF và Poison Message → DLQ — không skip âm thầm).
+- **Kiểm thử tích hợp & Checklist kỹ thuật (`G3-15` — [`tests/integration/`](../../tests/integration/README.md)):** Đạt **42/42 bài kiểm tra PASS** khi chạy với cờ bắt buộc `LIVE_E2E=1` (gồm **39/39 bài kiểm thử offline** cho hợp đồng API, Idempotency/Retry, thứ tự purge → chờ `messages_unacknowledged == 0` → `TRUNCATE`, xác thực `MONITOR_RESET_TOKEN` + chốt Host/Origin cục bộ, cột `warnings` cùng chống CSV formula injection, ánh xạ `retry_attempt` Async và 5 checklist `CHK-04, 06, 12, 13, 15`; cộng **3/3 bài E2E `@pytest.mark.live`** chạy trực tiếp trên 6 container sống cho Happy Path Sync/Async + Export CSV, Idempotency ON vs OFF và Poison Message → DLQ — không skip âm thầm).
 
 ### 4.1.2. Chuẩn mốc thời gian UTC và công thức 4 chỉ số độ trễ
 
@@ -196,7 +196,7 @@ Bám sát đặc tả đo lường (`G1-08`), toàn bộ 6 container đồng b�
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Pha 1: Trước sự cố** | `healthy` | `ASYNC` | 3 | `202 Accepted` | `QUEUED` (3/3) | `PROCESSED` (3/3) | `14,00 ms` | `607,00 ms` |
 | **Pha 2: Dừng Broker** | `exited` | `ASYNC` | 5 | **`503 Service Unavailable`** | **`PUBLISH_FAILED` (5/5)** | **0/5** | **`1004,96 ms`** | — |
-| **Pha 3: Đối chứng lúc Broker tắt** | `exited` | `SYNC` | 2 | **`200 OK`** | **`COMPLETED` (2/2)** | **`PROCESSED` (2/2)** | **`325,75 ms`** | `310,78 ms` |
+| **Pha 3: Đối chứng lúc Broker tắt** | `exited` | `SYNC` | 2 | **`200 OK`** | **`COMPLETED` (2/2)** | **`PROCESSED` (2/2)** | **`325,75 ms`** | **`325,75 ms`** |
 | **Pha 4: Bật lại Broker** | `healthy` | `ASYNC` | 3 | `202 Accepted` | `QUEUED` (3/3) | `PROCESSED` (3/3) | `14,30 ms` | `602,16 ms` |
 
 ![Minh chứng Kịch bản 8 Broker Failure](../evidence/scenario8_broker_failure/scenario8_publish_failed_log.svg)

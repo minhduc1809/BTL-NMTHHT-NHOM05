@@ -51,6 +51,7 @@ from reportlab.platypus.tableofcontents import TableOfContents as RLTableOfConte
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 REPORT_DIR = REPO_ROOT / "docs" / "report"
+LOGO_PTIT = REPORT_DIR / "assets" / "logo_ptit.png"
 
 OUT_MD = REPORT_DIR / "BAO_CAO_HOAN_CHINH_NHOM05_CHU_DE_06.md"
 OUT_DOCX = REPORT_DIR / "BAO_CAO_HOAN_CHINH_NHOM05_CHU_DE_06.docx"
@@ -116,6 +117,10 @@ def _harmonize_chapters() -> str:
         "qua công cụ [`scripts/export_openapi.py`](../../scripts/export_openapi.py) `[11]`.",
     )
     c3 = c3.replace("tại [`processing.py`](../../finance-service/app/processing.py) `[6]`:", "tại [`processing.py`](../../finance-service/app/processing.py) `[9]`:")
+    c3 = c3.replace(
+        "Xóa sạch 3 hàng đợi RabbitMQ trước (chờ `0.2s`) rồi `TRUNCATE ... RESTART IDENTITY` cả 2 CSDL (có lớp bảo vệ `X-Monitor-Token` hoặc chỉ nhận `Host`/`Origin` cục bộ); xuất CSV UTF-8 có khử *CSV Formula Injection*",
+        "Xóa sạch 3 hàng đợi RabbitMQ trước rồi chờ `messages_unacknowledged == 0` trên cả 3 queue (timeout `3.0s`) trước khi `TRUNCATE ... RESTART IDENTITY` cả 2 CSDL (`MONITOR_RESET_TOKEN` là lớp xác thực chính, kiểm tra `Host`/`Origin` cục bộ chỉ là chốt chống lộ nhầm ra LAN); xuất CSV UTF-8 kèm cột `warnings`, header `X-Finance-Online` và khử *CSV Formula Injection*",
+    )
 
     # Editorial harmonization for Chapter 5 (citations + P50 vs Avg label)
     c5 = c5.replace("(`197,30 ms` (P50))", "(`229,34 ms` P50; trung bình `197,30 ms`)")
@@ -539,20 +544,27 @@ def build_docx(blocks: list[tuple[str, object]], tmp_dir: Path) -> None:
         st.paragraph_format.space_after = Pt(sp_after)
 
     # ---------------- Cover Page ----------------
-    for _ in range(2):
-        doc.add_paragraph()
+    doc.add_paragraph()
 
     p_uni = doc.add_paragraph()
     p_uni.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p_uni.paragraph_format.space_after = Pt(10)
     r_uni = p_uni.add_run("HỌC VIỆN CÔNG NGHỆ BƯU CHÍNH VIỄN THÔNG\nKHOA CÔNG NGHỆ THÔNG TIN 1")
     r_uni.font.name = "Arial"
     r_uni.font.size = Pt(13)
     r_uni.bold = True
     r_uni.font.color.rgb = RGBColor(0x1E, 0x3A, 0x8A)
 
+    if LOGO_PTIT.exists():
+        p_logo = doc.add_paragraph()
+        p_logo.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p_logo.paragraph_format.space_before = Pt(4)
+        p_logo.paragraph_format.space_after = Pt(10)
+        p_logo.add_run().add_picture(str(LOGO_PTIT), width=Inches(1.35))
+
     p_sub = doc.add_paragraph()
     p_sub.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p_sub.paragraph_format.space_before = Pt(28)
+    p_sub.paragraph_format.space_before = Pt(10)
     r_sub = p_sub.add_run("BÁO CÁO BÀI TẬP LỚN\nHỌC PHẦN: NHẬP MÔN TÍCH HỢP HỆ THỐNG")
     r_sub.font.name = "Arial"
     r_sub.font.size = Pt(15)
@@ -561,8 +573,8 @@ def build_docx(blocks: list[tuple[str, object]], tmp_dir: Path) -> None:
 
     p_topic = doc.add_paragraph()
     p_topic.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p_topic.paragraph_format.space_before = Pt(24)
-    p_topic.paragraph_format.space_after = Pt(12)
+    p_topic.paragraph_format.space_before = Pt(16)
+    p_topic.paragraph_format.space_after = Pt(10)
     r_t1 = p_topic.add_run("CHỦ ĐỀ 06\n")
     r_t1.font.name = "Arial"
     r_t1.font.size = Pt(14)
@@ -1008,7 +1020,7 @@ def build_pdf(blocks: list[tuple[str, object]], tmp_dir: Path) -> int:
     story: list = []
 
     # ---------------- Cover Page ----------------
-    story.append(Spacer(1, 1.4 * cm))
+    story.append(Spacer(1, 0.7 * cm))
     story.append(
         RLParagraph(
             "<b>HỌC VIỆN CÔNG NGHỆ BƯU CHÍNH VIỄN THÔNG<br/>KHOA CÔNG NGHỆ THÔNG TIN 1</b>",
@@ -1022,9 +1034,15 @@ def build_pdf(blocks: list[tuple[str, object]], tmp_dir: Path) -> int:
             ),
         )
     )
-    story.append(Spacer(1, 0.5 * cm))
-    story.append(HRFlowable(width="45%", thickness=1.5, color=colors.HexColor("#1e3a8a"), spaceAfter=18))
-    story.append(Spacer(1, 0.9 * cm))
+    story.append(Spacer(1, 0.35 * cm))
+    story.append(HRFlowable(width="45%", thickness=1.5, color=colors.HexColor("#1e3a8a"), spaceAfter=12))
+    if LOGO_PTIT.exists():
+        logo_img = RLImage(str(LOGO_PTIT), width=3.3 * cm, height=3.3 * cm)
+        logo_img.hAlign = "CENTER"
+        story.append(logo_img)
+        story.append(Spacer(1, 0.55 * cm))
+    else:
+        story.append(Spacer(1, 0.9 * cm))
     story.append(
         RLParagraph(
             "<b>BÁO CÁO BÀI TẬP LỚN<br/>HỌC PHẦN: NHẬP MÔN TÍCH HỢP HỆ THỐNG</b>",
@@ -1038,7 +1056,7 @@ def build_pdf(blocks: list[tuple[str, object]], tmp_dir: Path) -> int:
             ),
         )
     )
-    story.append(Spacer(1, 0.9 * cm))
+    story.append(Spacer(1, 0.65 * cm))
     story.append(
         RLParagraph(
             '<font color="#d97706" size="13"><b>CHỦ ĐỀ 06</b></font><br/><br/>'
