@@ -8,6 +8,7 @@ import hmac
 import io
 import math
 import os
+import time
 from decimal import Decimal
 from typing import Any
 from urllib.parse import quote, unquote, urlparse, urlsplit
@@ -43,10 +44,17 @@ router = APIRouter(prefix="/monitor", tags=["monitor"])
 MONITOR_UPSTREAM_TIMEOUT_SEC = 0.4
 CONFIG_PROXY_TIMEOUT_SEC = 1.5
 RESET_UPSTREAM_TIMEOUT_SEC = 2.0
-RESET_POST_PURGE_DELAY_SEC = 0.2
+RESET_UNACKED_WAIT_TIMEOUT_SEC = 3.0
+RESET_UNACKED_POLL_INTERVAL_SEC = 0.15
 RETRY_QUEUE_NAME = "tuition.retry"
 _ALLOWED_LOCAL_RESET_HOSTS = frozenset(
-    {"localhost", "127.0.0.1", "::1", "testserver", "academic-service"}
+    {
+        "localhost",
+        "127.0.0.1",
+        "::1",
+        "testserver",  # chỉ phục vụ FastAPI TestClient
+        "academic-service",
+    }
 )
 _CSV_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
 
@@ -657,8 +665,43 @@ async def _reset_finance_remote(
     return ResetSummaryResponse.model_validate(resp.json())
 
 
+async def _wait_for_queues_unacked_drain(
+    http_client: httpx.AsyncClient,
+    settings: Settings,
+    queue_names: tuple[str, ...],
+    *,
+    timeout_sec: float = RESET_UNACKED_WAIT_TIMEOUT_SEC,
+    poll_interval_sec: float = RESET_UNACKED_POLL_INTERVAL_SEC,
+) -> str | None:
+    """Poll RabbitMQ Management API until messages_unacknowledged == 0 across all 3 queues (up to timeout_sec)."""
+    deadline = time.monotonic() + timeout_sec
+    while True:
+        q_results = await asyncio.gather(
+            *(_fetch_rabbitmq_queue(http_client, settings, q) for q in queue_names),
+            return_exceptions=True,
+        )
+        reachable = [r for r in q_results if isinstance(r, QueueMetrics)]
+        if not reachable:
+            return None
+        remaining_unacked = sum(q.unacked for q in reachable)
+        if remaining_unacked == 0:
+            return None
+        if time.monotonic() >= deadline:
+            return (
+                f"RabbitMQ still has {remaining_unacked} unacked in-flight message(s) "
+                f"after {timeout_sec:.1f}s wait before DB reset"
+            )
+        await asyncio.sleep(poll_interval_sec)
+
+
 def _verify_reset_authorized(request: Request) -> None:
-    """Guard destructive /monitor/reset via MONITOR_RESET_TOKEN or local-host origin check."""
+    """Guard destructive /monitor/reset.
+
+    MONITOR_RESET_TOKEN (via X-Monitor-Token header) is the primary authentication control.
+    When MONITOR_RESET_TOKEN is unset in local demo mode, the Host/Origin allowlist acts only
+    as a best-effort guardrail against accidental LAN exposure (not cryptographic auth, since
+    a raw HTTP client can spoof the Host header).
+    """
     expected_token = (
         os.getenv("MONITOR_RESET_TOKEN") or os.getenv("MONITOR_API_KEY") or ""
     ).strip()
@@ -707,11 +750,13 @@ async def monitor_reset(
         return_exceptions=True,
     )
 
-    # Step 2: Brief grace window so any prefetch=1 in-flight message settles before DB truncate
-    if RESET_POST_PURGE_DELAY_SEC > 0:
-        await asyncio.sleep(RESET_POST_PURGE_DELAY_SEC)
+    # Step 2: Poll until messages_unacknowledged == 0 across all 3 queues (timeout ~3s)
+    # so any prefetch=1 in-flight delivery commits before DB truncate (CHK-12)
+    drain_warning = await _wait_for_queues_unacked_drain(
+        http_client, settings, queue_names
+    )
 
-    # Step 3: Reset Academic DB & Finance DB after queues are drained
+    # Step 3: Reset Academic DB & Finance DB after queues are purged & drained
     acad_res, fin_res = await asyncio.gather(
         reset_academic_state(pool),
         _reset_finance_remote(http_client, settings),
@@ -719,6 +764,8 @@ async def monitor_reset(
     )
 
     warnings: list[str] = []
+    if drain_warning:
+        warnings.append(drain_warning)
 
     if isinstance(acad_res, Exception):
         academic_reset = False
@@ -794,6 +841,7 @@ _CSV_HEADERS = [
     "queue_wait_time_ms",
     "processing_time_ms",
     "e2e_latency_ms",
+    "warnings",
 ]
 
 
@@ -835,6 +883,8 @@ async def monitor_export_csv(
         limit=limit,
     )
 
+    warnings_cell = _safe_csv_text("; ".join(overview.warnings))
+
     def _row_generator():
         buf = io.StringIO()
         writer = csv.writer(buf, lineterminator="\n")
@@ -871,6 +921,7 @@ async def monitor_export_csv(
                     _fmt_val(tx.queue_wait_time_ms),
                     _fmt_val(tx.processing_time_ms),
                     _fmt_val(tx.e2e_latency_ms),
+                    warnings_cell,
                 ]
             )
             yield buf.getvalue()
