@@ -21,7 +21,7 @@ Kịch bản 4 mô phỏng **đỉnh tải đăng ký tín chỉ đầu học k�
 bash scripts/check_env.sh --up --timeout 120
 
 # Chạy kịch bản Spike Load 150 concurrent × 3 pha (tổng 450 giao dịch)
-python scripts/benchmark/run_benchmark.py --scenario 4 --count 150 --delay-ms 300
+python scripts/benchmark/run_benchmark.py --scenario 4 --spike-count 150 --delay-ms 300
 
 # Sinh biểu đồ 4 (300 DPI)
 python scripts/benchmark/plot_charts.py

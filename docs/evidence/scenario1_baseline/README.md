@@ -21,7 +21,7 @@ Kịch bản 1 thiết lập **đường cơ sở (*Baseline*)** đo lường hi
 bash scripts/check_env.sh --up --timeout 120
 
 # Chạy kịch bản Baseline (20 Sync + 20 Async, delay Finance = 300 ms)
-python scripts/benchmark/run_benchmark.py --scenario 1 --count 20 --delay-ms 300
+python scripts/benchmark/run_benchmark.py --scenario 1 --baseline-count 20 --delay-ms 300
 
 # Sinh biểu đồ 1 & 2 (300 DPI)
 python scripts/benchmark/plot_charts.py

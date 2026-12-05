@@ -325,11 +325,12 @@
   }
 
   function buildPayload(overrides = {}) {
+    const parsedCredits = parseInt($('inp-credits').value, 10);
     const payload = {
       student_id: $('inp-student-id').value.trim(),
       student_name: $('inp-student-name').value.trim() || 'Nguyen Van An',
       semester: $('inp-semester').value.trim() || '2026-1',
-      credits: parseInt($('inp-credits').value, 10) || 18,
+      credits: Number.isNaN(parsedCredits) ? 18 : parsedCredits,
       amount: Number($('inp-amount').value),
       ...overrides,
     };
