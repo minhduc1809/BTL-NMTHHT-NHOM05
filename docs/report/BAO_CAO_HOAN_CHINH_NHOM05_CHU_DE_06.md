@@ -59,13 +59,13 @@ Bám sát yêu cầu chính thức của **Chủ đề 06 — So sánh tích h�
 
 1. **Cơ sở kiến thức cần làm rõ:** Hệ thống hóa lý thuyết về *Middleware*, tích hợp đồng bộ và bất đồng bộ, mô hình *Request–Response* và *Message-Oriented Middleware (MOM)*; phân tích chuyên sâu 5 thuộc tính chất lượng gồm *tính sẵn sàng*, *xác nhận xử lý*, *lưu thông điệp bền vững*, *tính nhất quán* và *cơ chế xử lý lỗi*.
 2. **Bài toán triển khai thực nghiệm:** Xây dựng đồng thời hai kênh truyền yêu cầu tạo khoản học phí từ `Academic` sang `Finance` trên kiến trúc container độc lập:
- - **Phương án 1 (Đồng bộ — Synchronous):** `Academic` gọi trực tiếp REST API (`POST /api/tuition`) sang `Finance API` và chờ phản hồi (có ngưỡng *timeout* rõ ràng và tùy chọn bật/tắt *sync retry* để đánh giá công bằng).
- - **Phương án 2 (Bất đồng bộ — Asynchronous):** `Academic` đóng gói thông điệp bền vững đẩy qua **RabbitMQ** (kèm *Publisher Confirms*) để tiến trình độc lập `Finance Consumer` tiêu thụ và xử lý (kèm *Manual ACK*, *Retry Queue*, *DLX/DLQ* và cơ chế bật/tắt *Idempotency*).
- - Thực nghiệm đối chứng khi `Finance` hoạt động bình thường, khi `Finance` tạm ngừng rồi khởi động lại, khi khởi động lại `RabbitMQ`, khi chịu tải đột biến, khi phát sinh thông điệp hỏng (*Poison Message*) và khi `Consumer` gặp sự cố trước bước xác nhận (`ACK`).
+   - **Phương án 1 (Đồng bộ — Synchronous):** `Academic` gọi trực tiếp REST API (`POST /api/tuition`) sang `Finance API` và chờ phản hồi (có ngưỡng *timeout* rõ ràng và tùy chọn bật/tắt *sync retry* để đánh giá công bằng).
+   - **Phương án 2 (Bất đồng bộ — Asynchronous):** `Academic` đóng gói thông điệp bền vững đẩy qua **RabbitMQ** (kèm *Publisher Confirms*) để tiến trình độc lập `Finance Consumer` tiêu thụ và xử lý (kèm *Manual ACK*, *Retry Queue*, *DLX/DLQ* và cơ chế bật/tắt *Idempotency*).
+   - Thực nghiệm đối chứng khi `Finance` hoạt động bình thường, khi `Finance` tạm ngừng rồi khởi động lại, khi khởi động lại `RabbitMQ`, khi chịu tải đột biến, khi phát sinh thông điệp hỏng (*Poison Message*) và khi `Consumer` gặp sự cố trước bước xác nhận (`ACK`).
 3. **Sản phẩm và minh chứng định lượng cần đạt:**
- - Lưu đầy đủ 5 mốc thời gian chuẩn UTC (độ chính xác mili-giây): thời điểm **gửi** (`sent_at`), **nhận phản hồi HTTP** (`response_received_at` ở nhánh đồng bộ) hoặc **Broker xác nhận lưu hàng đợi** (`broker_confirmed_at` ở nhánh bất đồng bộ), **tiếp nhận xử lý** (`received_at`), **xử lý hoàn tất** (`processed_at`), cùng trạng thái phản hồi/thông điệp để tách bạch 4 chỉ số: *API Response Time*, *Queue Wait Time*, *Processing Time* và *End-to-End Latency*.
- - Minh họa trực quan yêu cầu vẫn tồn tại bền vững trong hàng đợi khi `Finance` gián đoạn ở phương án bất đồng bộ và được xử lý trọn vẹn sau khi khôi phục.
- - Thực nghiệm và thảo luận chuyên sâu hiện tượng **thông điệp được xử lý lặp** (*At-least-once delivery*), tác hại khi thiếu kiểm soát lũy đẳng và giải pháp ngăn chặn bằng bảng khóa `processed_requests`.
+   - Lưu đầy đủ 5 mốc thời gian chuẩn UTC (độ chính xác mili-giây): thời điểm **gửi** (`sent_at`), **nhận phản hồi HTTP** (`response_received_at` ở nhánh đồng bộ) hoặc **Broker xác nhận lưu hàng đợi** (`broker_confirmed_at` ở nhánh bất đồng bộ), **tiếp nhận xử lý** (`received_at`), **xử lý hoàn tất** (`processed_at`), cùng trạng thái phản hồi/thông điệp để tách bạch 4 chỉ số: *API Response Time*, *Queue Wait Time*, *Processing Time* và *End-to-End Latency*.
+   - Minh họa trực quan yêu cầu vẫn tồn tại bền vững trong hàng đợi khi `Finance` gián đoạn ở phương án bất đồng bộ và được xử lý trọn vẹn sau khi khôi phục.
+   - Thực nghiệm và thảo luận chuyên sâu hiện tượng **thông điệp được xử lý lặp** (*At-least-once delivery*), tác hại khi thiếu kiểm soát lũy đẳng và giải pháp ngăn chặn bằng bảng khóa `processed_requests`.
 
 ## 1.3. Phạm vi công nghệ và hướng tiếp cận thực nghiệm
 
@@ -120,13 +120,13 @@ Trong mô hình tích hợp đồng bộ sử dụng REST over HTTP/1.1 [5]:
 
 ### 2.2.2. Ưu điểm và Hạn chế cấu trúc
 - **Ưu điểm:**
- - Kiến trúc gọn nhẹ, không phát sinh thêm thành phần Broker trung gian để triển khai và vận hành.
- - Phản hồi tức thời (*Immediate Feedback*): bên gọi nhận biết ngay kết quả cuối cùng trong một vòng gọi duy nhất, thuận tiện cho các thao tác tương tác trực tiếp với người dùng.
- - Dễ kiểm thử và chuẩn hóa hợp đồng bằng đặc tả OpenAPI 3.x.
+  - Kiến trúc gọn nhẹ, không phát sinh thêm thành phần Broker trung gian để triển khai và vận hành.
+  - Phản hồi tức thời (*Immediate Feedback*): bên gọi nhận biết ngay kết quả cuối cùng trong một vòng gọi duy nhất, thuận tiện cho các thao tác tương tác trực tiếp với người dùng.
+  - Dễ kiểm thử và chuẩn hóa hợp đồng bằng đặc tả OpenAPI 3.x.
 - **Hạn chế:**
- - **Liên kết chặt về thời gian (*Temporal Coupling*):** Cả `Academic` và `Finance` bắt buộc phải cùng hoạt động tại đúng thời điểm phát sinh giao dịch.
- - **Cộng dồn độ trễ (*Latency Accumulation*):** Thời gian phản hồi của `Academic` luôn lớn hơn hoặc bằng thời gian xử lý của `Finance` cộng chi phí mạng.
- - **Suy giảm mạnh khi tải đột biến (*Traffic Spike*) và giới hạn của *Sync Retry*:** Khi nhiều yêu cầu đồng thời đổ vào `Finance`, số lượng kết nối giữ mở tăng nhanh gây nghẽn hàng loạt. Việc bật thử lại đồng bộ (*Sync Retry*, ví dụ tối đa 2 lần) chỉ xử lý được lỗi thoáng qua trong tích tắc, nhưng hoàn toàn thất bại khi `Finance` ngừng hoạt động kéo dài và thậm chí làm trầm trọng thêm tình trạng quá tải (*Retry Storm*).
+  - **Liên kết chặt về thời gian (*Temporal Coupling*):** Cả `Academic` và `Finance` bắt buộc phải cùng hoạt động tại đúng thời điểm phát sinh giao dịch.
+  - **Cộng dồn độ trễ (*Latency Accumulation*):** Thời gian phản hồi của `Academic` luôn lớn hơn hoặc bằng thời gian xử lý của `Finance` cộng chi phí mạng.
+  - **Suy giảm mạnh khi tải đột biến (*Traffic Spike*) và giới hạn của *Sync Retry*:** Khi nhiều yêu cầu đồng thời đổ vào `Finance`, số lượng kết nối giữ mở tăng nhanh gây nghẽn hàng loạt. Việc bật thử lại đồng bộ (*Sync Retry*, ví dụ tối đa 2 lần) chỉ xử lý được lỗi thoáng qua trong tích tắc, nhưng hoàn toàn thất bại khi `Finance` ngừng hoạt động kéo dài và thậm chí làm trầm trọng thêm tình trạng quá tải (*Retry Storm*).
 
 ---
 
@@ -178,7 +178,7 @@ Trong hệ thống phân tán, **tính sẵn sàng** được đo bằng khả n
 | **Tầng 1: Producer → Broker** | **Publisher Confirms** + `mandatory = True` | `QUEUED` (Broker đã `basic.ack`) hoặc `PUBLISH_FAILED` (`HTTP 503`) | Ngăn "gửi mù" (*fire-and-forget*): phát hiện ngay nếu Broker sập hoặc tin sai Routing Key không thể định tuyến. |
 | **Tầng 2: Broker → Consumer** | **Manual ACK** (`auto_ack = False`) + `prefetch_count = 1` | `PROCESSED` / `DUPLICATE_SKIPPED` / `VALIDATION_REJECTED` / `CRASH_BEFORE_ACK` | Bảo đảm thông điệp chỉ bị xóa khỏi Queue **sau khi** giao dịch ghi `finance_db` đã `COMMIT`. |
 
-Nếu sử dụng `auto_ack = True`, Broker xóa thông điệp ngay lúc giao tới Consumer; khi tiến trình Consumer sập giữa chừng, khoản học phí sẽ biến mất vĩnh viễn. Ngược lại, với `Manual ACK`, khi mất kết nối TCP trước lúc `basic.ack`, RabbitMQ tự động đưa thông điệp trở lại trạng thái `Ready` và giao lại với cờ `redelivered = true` — tạo nên bảo đảm giao tin **ít nhất một lần (*At-least-once delivery*)**.
+Nếu sử dụng `auto_ack = True`, Broker xóa thông điệp ngay lúc giao tới Consumer; khi tiến trình Consumer sập giữa chừng, khoản học phí sẽ biến mất vĩnh viễn. Ngược lại, với `Manual ACK`, khi mất kết nối TCP trước lúc `basic.ack()`, RabbitMQ tự động đưa thông điệp trở lại trạng thái `Ready` và giao lại với cờ `redelivered = true` — tạo nên bảo đảm giao tin **ít nhất một lần (*At-least-once delivery*)**.
 
 ### 2.4.3. Lưu thông điệp bền vững (*Durability & Persistence*)
 **Lưu bền vững** là khả năng bảo toàn thông điệp không thất thoát khi dịch vụ đích dừng hoặc khi chính Message Broker khởi động lại. Trong triển khai thực tế bằng RabbitMQ trên Docker, độ bền vững đòi hỏi đồng thời **3 lớp bảo vệ** (thiếu bất kỳ lớp nào đều dẫn tới mất tin nhắn) [4]:
@@ -190,9 +190,9 @@ Nếu sử dụng `auto_ack = True`, Broker xóa thông điệp ngay lúc giao t
 ### 2.4.4. Tính nhất quán (*Strong Consistency* vs *Eventual Consistency*) và *Idempotency*
 - **Nhất quán mạnh (*Strong Consistency*):** Ở nhánh Đồng bộ (REST), ngay tại thời điểm `Academic` nhận mã `HTTP 201 Created` từ `Finance API`, bản ghi hóa đơn đã tồn tại chắc chắn trong `finance_db`; mọi truy vấn đọc kế tiếp đều nhìn thấy dữ liệu nhất quán ngay lập tức [2].
 - **Nhất quán cuối cùng (*Eventual Consistency*):** Ở nhánh Bất đồng bộ (RabbitMQ), giữa thời điểm `Academic` nhận `202 QUEUED` và thời điểm `Finance Consumer` hoàn tất ghi `finance_db` luôn tồn tại một khoảng trễ bằng tổng *Queue Wait Time* và *Processing Time*. Hai cơ sở dữ liệu tạm thời lệch trạng thái trong khoảng này và chỉ **hội tụ về cùng trạng thái** sau khi Consumer xử lý xong [2], [3].
-- **Thách thức lặp thông điệp và vai trò của *Idempotency*:** Do cơ chế *Manual ACK* cung cấp ngữ nghĩa *At-least-once delivery*, nếu Consumer đã `COMMIT` hóa đơn vào `finance_db` nhưng gặp sự cố trước khi kịp gửi `basic.ack`, RabbitMQ sẽ giao lại đúng thông điệp đó (`redelivered = true`).
- - Nếu thiếu cơ chế kiểm soát lũy đẳng (*Idempotency*), hóa đơn học phí sẽ bị tạo **lặp 2 lần** cho cùng một `request_id`.
- - Khi áp dụng **Idempotent Receiver** (sử dụng bảng khóa riêng `processed_requests` với khóa chính `request_id` trong cùng giao dịch ACID với `tuition_invoices` [6]), lần xử lý lặp bị phát hiện bằng `INSERT... ON CONFLICT DO NOTHING`, bỏ qua thao tác tạo hóa đơn trùng, ghi log `DUPLICATE_SKIPPED` và gửi `ACK` dọn sạch hàng đợi — nâng kết quả nghiệp vụ từ *At-least-once* lên hiệu quả **Exactly-once** [2], [3].
+- **Thách thức lặp thông điệp và vai trò của *Idempotency*:** Do cơ chế *Manual ACK* cung cấp ngữ nghĩa *At-least-once delivery*, nếu Consumer đã `COMMIT` hóa đơn vào `finance_db` nhưng gặp sự cố trước khi kịp gửi `basic.ack()`, RabbitMQ sẽ giao lại đúng thông điệp đó (`redelivered = true`).
+  - Nếu thiếu cơ chế kiểm soát lũy đẳng (*Idempotency*), hóa đơn học phí sẽ bị tạo **lặp 2 lần** cho cùng một `request_id`.
+  - Khi áp dụng **Idempotent Receiver** (sử dụng bảng khóa riêng `processed_requests` với khóa chính `request_id` trong cùng giao dịch ACID với `tuition_invoices` [6]), lần xử lý lặp bị phát hiện bằng `INSERT... ON CONFLICT DO NOTHING`, bỏ qua thao tác tạo hóa đơn trùng, ghi log `DUPLICATE_SKIPPED` và gửi `ACK` dọn sạch hàng đợi — nâng kết quả nghiệp vụ từ *At-least-once* lên hiệu quả **Exactly-once** [2], [3].
 
 ### 2.4.5. Cơ chế xử lý lỗi (*Timeout*, *Retry*, *DLQ*, Chống *Crash-Loop* và *Broker Failure*)
 Một kiến trúc tích hợp hoàn chỉnh phải phân biệt rõ bản chất từng loại lỗi để áp dụng đúng chiến lược xử lý thay vì gộp chung một hướng:
@@ -253,7 +253,7 @@ Hệ thống tuân thủ mô hình *Microservices* với cơ sở dữ liệu t�
 
 1. **Tách rời `finance-api` và `finance-consumer` trên cùng một codebase:** Trong Kịch bản 5 và 6, tiến trình xử lý thông điệp phải cố ý sập bằng `os._exit(1)` ngay sau khi `COMMIT` CSDL nhưng trước khi gửi `basic.ack`. Nếu gộp chung Consumer chạy ngầm trong cùng tiến trình `uvicorn` của `finance-api`, lệnh `os._exit(1)` sẽ đánh sập luôn cả REST API điều khiển. Việc tách thành 2 container độc lập dùng chung `finance-service/Dockerfile` và chia sẻ cờ cấu hình qua bảng `finance_runtime_config` trong `finance_db` giúp `finance-api` luôn sống khỏe 100% trong khi `finance-consumer` tự động khởi động lại qua chính sách `restart: always`.
 2. **Không khóa cứng `academic-service` vào trạng thái khởi động của `rabbitmq`:** `academic-service` chỉ đặt `depends_on` cứng đối với `academic-db` và khởi tạo kết nối RabbitMQ theo cơ chế *lazy-reconnect*, đảm bảo phân hệ Đào tạo và nhánh REST đồng bộ vẫn khởi động và phục vụ bình thường ngay cả khi Broker đang bảo trì (Kịch bản 8).
-3. **Phục vụ tĩnh Demo Dashboard cùng nguồn gốc (*Same-Origin*,):** Giao diện HTML5/Tailwind/Vanilla JS được gắn trực tiếp tại `/` trên `academic-service` (`:8001`), và mọi thao tác đọc/ghi cấu hình Finance đều đi qua proxy nội bộ `/monitor/finance-config`, triệt tiêu hoàn toàn lỗi *CORS* trên trình duyệt.
+3. **Phục vụ tĩnh Demo Dashboard cùng nguồn gốc (*Same-Origin*):** Giao diện HTML5/Tailwind/Vanilla JS được gắn trực tiếp tại `/` trên `academic-service` (`:8001`), và mọi thao tác đọc/ghi cấu hình Finance đều đi qua proxy nội bộ `/monitor/finance-config`, triệt tiêu hoàn toàn lỗi *CORS* trên trình duyệt.
 
 ---
 
@@ -278,13 +278,13 @@ Mỗi giao dịch được `academic-service` cấp một mã định danh toàn
 
 ```json
 {
- "request_id": "1a2135d5-7746-417a-bd03-0c44395000a5",
- "student_id": "B22DCCN101",
- "student_name": "Nguyen Van A",
- "semester": "2026-1",
- "credits": 18,
- "amount": "8500000.00",
- "sent_at": "2026-12-04T04:29:04.255Z"
+  "request_id": "1a2135d5-7746-417a-bd03-0c44395000a5",
+  "student_id": "B22DCCN101",
+  "student_name": "Nguyen Van A",
+  "semester": "2026-1",
+  "credits": 18,
+  "amount": "8500000.00",
+  "sent_at": "2026-12-04T04:29:04.255Z"
 }
 ```
 
@@ -307,12 +307,12 @@ Cấu hình RabbitMQ được khởi tạo tự động ngay khi Broker khởi c
 ### 3.3.2. Năm chốt chặn kỹ thuật đảm bảo không mất và không kẹt tin
 
 1. **Bảo toàn Mnesia qua khởi động lại:** RabbitMQ lưu cơ sở dữ liệu Mnesia theo tên node (`rabbit@<hostname>`). Nếu không cố định `hostname: rabbitmq` và `RABBITMQ_NODENAME: rabbit@rabbitmq` trong `docker-compose.yml`, việc tạo lại container sẽ sinh hostname ngẫu nhiên khiến Broker tạo thư mục Mnesia rỗng mới dù đã gắn named volume `rabbitmq_data` `[4]`.
-2. **Xác nhận chiều gửi (*Publisher Confirms* & `mandatory=True`,):** Trong [`rabbitmq_publisher.py`](../../academic-service/app/rabbitmq_publisher.py), channel được mở với `publisher_confirms=True` và `on_return_raises=True`. `academic-service` chỉ cập nhật `QUEUED` sau khi nhận khung `Basic.Ack` từ Broker; nếu Broker tắt hoặc khóa định tuyến không khớp queue nào (`Basic.Return`), hệ thống lập tức ghi `PUBLISH_FAILED` và trả HTTP `503`.
-3. **Điều tiết và xác nhận chiều nhận (*Manual ACK* & `prefetch_count=1`,):** Trong [`consumer.py`](../../finance-service/app/consumer.py), `finance-consumer` đặt `channel.set_qos(prefetch_count=1)` để xử lý tuần tự từng thông điệp và chỉ gọi `await message.ack` **sau khi** giao dịch PostgreSQL đã `COMMIT` thành công.
-4. **Phân tách lỗi độc hại (*Poison Message*) và lỗi tạm thời (*Transient Error*,,):**
- - Với thông điệp hỏng định dạng JSON hoặc vi phạm ràng buộc nghiệp vụ (`amount <= 0`, `credits <= 0`, `student_id` rỗng): gọi ngay `await message.nack(requeue=False)` để RabbitMQ chuyển thẳng qua `tuition.dlx` vào `tuition.dlq` (0 lần retry vô ích).
- - Với lỗi tạm thời (`simulate_transient_db_error` hoặc sự cố kết nối CSDL): worker đọc tổng `count` trong mảng header `x-death` (`reason="expired"`, `queue="tuition.retry"`). Nếu `< 3`, worker publish bản tin sang `tuition.retry` (có xác nhận *Publisher Confirm*) rồi mới `ack` bản tin gốc; khi `x-death count >= 3`, worker gọi `nack(requeue=False)` đưa sang `tuition.dlq`, chấm dứt vòng lặp có biên `[1]`, `[4]`.
-5. **Tự động khôi phục kết nối và xử lý an toàn khi đóng kênh:** Cả chiều gửi (`academic-service`) lẫn chiều nhận (`finance-consumer`) đều kết nối qua `aio_pika.connect_robust` để tự động nối lại sau khi `rabbitmq` khởi động lại, đồng thời bọc ngoại lệ `(AMQPException, RuntimeError, ConnectionError)` quanh thao tác `ack`/`nack` nhằm giữ nguyên thông điệp chưa xác nhận để giao lại mà không làm sập tiến trình `[4]`.
+2. **Xác nhận chiều gửi (*Publisher Confirms* & `mandatory=True`):** Trong [`rabbitmq_publisher.py`](../../academic-service/app/rabbitmq_publisher.py), channel được mở với `publisher_confirms=True` và `on_return_raises=True`. `academic-service` chỉ cập nhật `QUEUED` sau khi nhận khung `Basic.Ack` từ Broker; nếu Broker tắt hoặc khóa định tuyến không khớp queue nào (`Basic.Return`), hệ thống lập tức ghi `PUBLISH_FAILED` và trả HTTP `503`.
+3. **Điều tiết và xác nhận chiều nhận (*Manual ACK* & `prefetch_count=1`):** Trong [`consumer.py`](../../finance-service/app/consumer.py), `finance-consumer` đặt `channel.set_qos(prefetch_count=1)` để xử lý tuần tự từng thông điệp và chỉ gọi `await message.ack()` **sau khi** giao dịch PostgreSQL đã `COMMIT` thành công.
+4. **Phân tách lỗi độc hại (*Poison Message*) và lỗi tạm thời (*Transient Error*):**
+   - Với thông điệp hỏng định dạng JSON hoặc vi phạm ràng buộc nghiệp vụ (`amount <= 0`, `credits <= 0`, `student_id` rỗng): gọi ngay `await message.nack(requeue=False)` để RabbitMQ chuyển thẳng qua `tuition.dlx` vào `tuition.dlq` (0 lần retry vô ích).
+   - Với lỗi tạm thời (`simulate_transient_db_error` hoặc sự cố kết nối CSDL): worker đọc tổng `count` trong mảng header `x-death` (`reason="expired"`, `queue="tuition.retry"`). Nếu `< 3`, worker publish bản tin sang `tuition.retry` (có xác nhận *Publisher Confirm*) rồi mới `ack` bản tin gốc; khi `x-death count >= 3`, worker gọi `nack(requeue=False)` đưa sang `tuition.dlq`, chấm dứt vòng lặp có biên `[1]`, `[4]`.
+5. **Tự động khôi phục kết nối và xử lý an toàn khi đóng kênh:** Cả chiều gửi (`academic-service`) lẫn chiều nhận (`finance-consumer`) đều kết nối qua `aio_pika.connect_robust` để tự động nối lại sau khi `rabbitmq` khởi động lại, đồng thời bọc ngoại lệ `(AMQPException, RuntimeError, ConnectionError)` quanh thao tác `ack()`/`nack()` nhằm giữ nguyên thông điệp chưa xác nhận để giao lại mà không làm sập tiến trình `[4]`.
 
 ---
 
@@ -432,17 +432,17 @@ Trước khi khởi chạy bộ benchmark, hệ thống đã vượt qua hai vò
 Bám sát đặc tả đo lường, toàn bộ 6 container đồng bộ múi giờ `UTC` và lưu đầy đủ 5 mốc thời gian chuẩn ISO-8601 có độ chính xác mili-giây (`.mmmZ`) gắn với cùng một `request_id` (`UUID v4`) để tính 4 chỉ số định lượng:
 
 1. **API Response Time (`api_response_time_ms`):**
- - Nhánh `SYNC`: $t_{\text{response\_received}} - t_{\text{sent}}$ (thời gian `Academic` chờ `Finance` xử lý xong và trả HTTP).
- - Nhánh `ASYNC`: $t_{\text{broker\_confirmed}} - t_{\text{sent}}$ (thời gian `Academic` publish lên RabbitMQ và nhận *Publisher Confirm*).
+   - Nhánh `SYNC`: $t_{\text{response\_received}} - t_{\text{sent}}$ (thời gian `Academic` chờ `Finance` xử lý xong và trả HTTP).
+   - Nhánh `ASYNC`: $t_{\text{broker\_confirmed}} - t_{\text{sent}}$ (thời gian `Academic` publish lên RabbitMQ và nhận *Publisher Confirm*).
 2. **Queue Wait Time (`queue_wait_time_ms`):**
- - Nhánh `SYNC`: luôn bằng $0\text{ ms}$ (không đi qua hàng đợi).
- - Nhánh `ASYNC`: $\max(0,\; t_{\text{received}} - t_{\text{broker\_confirmed}})$ — thời gian thông điệp nằm chờ trong hàng đợi trước khi `finance-consumer` tiếp nhận.
+   - Nhánh `SYNC`: luôn bằng $0\text{ ms}$ (không đi qua hàng đợi).
+   - Nhánh `ASYNC`: $\max(0,\; t_{\text{received}} - t_{\text{broker\_confirmed}})$ — thời gian thông điệp nằm chờ trong hàng đợi trước khi `finance-consumer` tiếp nhận.
 3. **Processing Time (`processing_time_ms`):** $\max(0,\; t_{\text{processed}} - t_{\text{received}})$ — thời gian xử lý nghiệp vụ và ghi CSDL tại `Finance` (chịu tác động của `artificial_delay_ms`).
 4. **End-to-End Latency (`e2e_latency_ms`):**
- - Nhánh `SYNC`: theo quy ước, đo tại phía gọi `academic-service` là $t_{\text{response\_received}} - t_{\text{sent}}$ (bằng `api_response_time_ms`, luôn $\ge$ `processing_time_ms` do bao gồm overhead mạng HTTP/JSON; để trống nếu giao dịch `TIMEOUT` chưa hoàn tất).
- - Nhánh `ASYNC`: $\max(0,\; t_{\text{processed}} - t_{\text{sent}})$ — tổng thời gian từ lúc sinh viên bấm gửi tại `Academic` đến khi hóa đơn được ghi hoàn tất trong `finance_db`.
+   - Nhánh `SYNC`: theo quy ước thống nhất, đo tại phía gọi `academic-service` là $t_{\text{response\_received}} - t_{\text{sent}}$ (bằng `api_response_time_ms`, luôn $\ge$ `processing_time_ms` do bao gồm overhead mạng HTTP/JSON; để trống nếu giao dịch `TIMEOUT` chưa hoàn tất).
+   - Nhánh `ASYNC`: $\max(0,\; t_{\text{processed}} - t_{\text{sent}})$ — tổng thời gian từ lúc sinh viên bấm gửi tại `Academic` đến khi hóa đơn được ghi hoàn tất trong `finance_db`.
 
-> **Lưu ý phương pháp luận về đồng hồ ảo hóa (WSL2 Wall-Clock Step):** Trong quá trình chạy Kịch bản 1 và Kịch bản 4 trên Docker Desktop (WSL2), cơ chế đồng bộ thời gian nền giữa Windows Host và Linux VM (*Hyper-V time-sync*) đôi khi tạo ra bước nhảy đồng hồ tường (*wall-clock step*) $\pm 5{,}56\text{ s}$ trên một số ít mẫu (ví dụ mẫu `#1`, `#12`, `#13` ở Kịch bản 1), trong khi đồng hồ đơn điệu phía client (`client_wall_ms` đo bằng `time.perf_counter`) hoàn toàn ổn định (`317,2–339,6 ms`). Hiện tượng này minh họa trực tiếp cảnh báo kinh điển của Kleppmann về *Unreliable Clocks* trong hệ phân tán `[2]` (tính khoảng thời gian bằng hiệu hai mốc đồng hồ tường có thể bị lệch khi tiến trình NTP/Hyper-V chỉnh giờ đột ngột). Để loại bỏ độ méo của trung bình cộng (`Avg`) trước các điểm ngoại lai này, nhóm sử dụng **Trung vị (`P50`) và Phân vị thứ 95 (`P95`)** làm thước đo chuẩn trên toàn bộ các biểu đồ phân tích hiệu năng, đồng thời công bố minh bạch cả giá trị `Avg`, `Min`, `Max` trong các tệp bằng chứng gốc.
+> **Lưu ý phương pháp luận về đồng hồ ảo hóa (WSL2 Wall-Clock Step):** Trong quá trình chạy Kịch bản 1 và Kịch bản 4 trên Docker Desktop (WSL2), cơ chế đồng bộ thời gian nền giữa Windows Host và Linux VM (*Hyper-V time-sync*) đôi khi tạo ra bước nhảy đồng hồ tường (*wall-clock step*) $\pm 5{,}56\text{ s}$ trên một số ít mẫu (ví dụ mẫu `#1`, `#12`, `#13` ở Kịch bản 1), trong khi đồng hồ đơn điệu phía client (`client_wall_ms` đo bằng `time.perf_counter()`) hoàn toàn ổn định (`317,2–339,6 ms`). Hiện tượng này minh họa trực tiếp cảnh báo kinh điển của Kleppmann về *Unreliable Clocks* trong hệ phân tán `[2]` (tính khoảng thời gian bằng hiệu hai mốc đồng hồ tường có thể bị lệch khi tiến trình NTP/Hyper-V chỉnh giờ đột ngột). Để loại bỏ độ méo của trung bình cộng (`Avg`) trước các điểm ngoại lai này, nhóm sử dụng **Trung vị (`P50`) và Phân vị thứ 95 (`P95`)** làm thước đo chuẩn trên toàn bộ các biểu đồ phân tích hiệu năng, đồng thời công bố minh bạch cả giá trị `Avg`, `Min`, `Max` trong các tệp bằng chứng gốc.
 
 ---
 
@@ -546,8 +546,8 @@ Bám sát đặc tả đo lường, toàn bộ 6 container đồng bộ múi gi�
 **Phân tích định lượng:**
 1. **Độ trễ phản hồi P95 phía Academic của Async nhanh gấp 1,96× đến 4,90× so với Sync:** Khi 150 kết nối đồng loạt ập tới, nhánh `ASYNC` giữ P95 chỉ **`249,81 ms`** (Max `253,33 ms` — không một sinh viên nào phải chờ quá 0,26 s). Trái lại, nhánh `SYNC (Không retry)` tăng P95 lên **`488,63 ms`**, và khi bật `SYNC (Retry ×2)` P95 vọt lên **`1223,38 ms`** (Max `1378,76 ms`) do cạnh tranh đồng thời trên pool kết nối HTTP/DB.
 2. **Đánh giá khách quan hai yếu tố kỹ thuật (`asyncio.sleep` phía Server & `ThreadPoolExecutor` phía Client):**
- - *Phía Server (`finance-api`):* Hai pha Sync vẫn đạt tỷ lệ thành công 100% tại mốc `delay = 300 ms` là vì `finance-api` dùng kiến trúc event-loop phi đồng bộ của FastAPI (`asyncio.sleep(0.3)` không khóa CPU) và độ trễ giả lập `300 ms` nhỏ hơn nhiều lần ngưỡng `timeout = 3000 ms`. Nếu tải nghiệp vụ phía Finance là truy vấn khóa bảng CSDL nặng hoặc thời gian xử lý tiến gần ngưỡng timeout (như Kịch bản 2), toàn bộ 150 luồng Sync sẽ đồng loạt rơi vào `504 TIMEOUT`, và cơ chế `Retry ×2` lúc đó sẽ nhân lưu lượng gấp 3 lần (*Retry Storm*), khiến hệ thống suy sụp nhanh hơn.
- - *Phía bộ tạo tải (`run_benchmark.py`):* Để chạy độc lập bằng thư viện chuẩn Python (zero third-party dependency), script tạo tải 150 request đồng thời bằng `ThreadPoolExecutor(max_workers=150)` kết hợp `urllib.request` blocking. Chi phí khởi tạo 150 luồng hệ điều hành và chuyển ngữ cảnh GIL làm thời gian tường phía client (`client_wall_ms`: `69,9–529,7 ms` ở Async, lên tới `1517,5 ms` ở Sync Retry ×2) và nhịp đẩy kết nối vào socket nhạy cảm nhất định với cấu hình CPU của máy chạy test; tuy nhiên chỉ số `api_response_time_ms` trong Bảng và Hình 4.4 được đóng dấu trực tiếp phía server `academic-service`, nên phản ánh trung thực sự chênh lệch tải nội tại giữa hai cơ chế tích hợp trên cùng một phần cứng.
+   - *Phía Server (`finance-api`):* Hai pha Sync vẫn đạt tỷ lệ thành công 100% tại mốc `delay = 300 ms` là vì `finance-api` dùng kiến trúc event-loop phi đồng bộ của FastAPI (`asyncio.sleep(0.3)` không khóa CPU) và độ trễ giả lập `300 ms` nhỏ hơn nhiều lần ngưỡng `timeout = 3000 ms`. Nếu tải nghiệp vụ phía Finance là truy vấn khóa bảng CSDL nặng hoặc thời gian xử lý tiến gần ngưỡng timeout (như Kịch bản 2), toàn bộ 150 luồng Sync sẽ đồng loạt rơi vào `504 TIMEOUT`, và cơ chế `Retry ×2` lúc đó sẽ nhân lưu lượng gấp 3 lần (*Retry Storm*), khiến hệ thống suy sụp nhanh hơn.
+   - *Phía bộ tạo tải (`run_benchmark.py`):* Để chạy độc lập bằng thư viện chuẩn Python (zero third-party dependency), script tạo tải 150 request đồng thời bằng `ThreadPoolExecutor(max_workers=150)` kết hợp `urllib.request` blocking. Chi phí khởi tạo 150 luồng hệ điều hành và chuyển ngữ cảnh GIL làm thời gian tường phía client (`client_wall_ms`: `69,9–529,7 ms` ở Async, lên tới `1517,5 ms` ở Sync Retry ×2) và nhịp đẩy kết nối vào socket nhạy cảm nhất định với cấu hình CPU của máy chạy test; tuy nhiên chỉ số `api_response_time_ms` trong Bảng và Hình 4.8 được đóng dấu trực tiếp phía server `academic-service`, nên phản ánh trung thực sự chênh lệch tải nội tại giữa hai cơ chế tích hợp trên cùng một phần cứng.
 3. **Hiệu ứng làm phẳng tải (*Queue-Based Load Leveling* `[1]`):** RabbitMQ tiếp nhận toàn bộ 150 yêu cầu trong `~0,25 s` rồi xả đều đặn sang `finance-consumer` theo nhịp `prefetch_count = 1`, giúp tải CPU và kết nối DB của Finance hoàn toàn phẳng suốt `~47,8 s` drain (`queue_wait_time_ms` tăng tuyến tính tới Max `47.858,40 ms` ≈ $150 \times 301\text{ ms}$ + overhead DB/ACK). Đây là minh chứng trực tiếp cho đánh đổi cốt lõi: *bảo vệ hạ tầng hậu trường và giữ phản hồi người dùng dưới 250 ms, đổi lấy sự chấp nhận độ trễ xử lý nền theo mô hình nhất quán cuối cùng (Eventual Consistency)*.
 
 ---
@@ -628,21 +628,21 @@ Bám sát đặc tả đo lường, toàn bộ 6 container đồng bộ múi gi�
 
 Bảng dưới đây tổng hợp toàn bộ **549 giao dịch thực nghiệm** trên 8 kịch bản, tạo nền tảng định lượng trực tiếp cho đánh giá đa chiều và khuyến nghị lựa chọn kiến trúc ở Chương 5:
 
-| Kịch bản | Mã công việc | Số mẫu | Chỉ số định lượng nổi bật | Thuộc tính chất lượng được kiểm chứng |
-|:--- |:---: |:---: |:--- |:--- |
-| **KB1: Baseline bình thường** | | 40 | API Resp P50: Async **`4,31 ms`** vs Sync **`310,41 ms`** (~72×); E2E P50: Async `2949,38 ms` (do queue 20 tin / 1 consumer) vs Sync `310,41 ms` | Độ trễ phản hồi vs Độ trễ đầu-cuối (Queueing Theory) |
-| **KB2: Finance gián đoạn** | | 27 | Sync: **`0/10` (`504`, `3005,4 ms`)**; Async: **`10/10` (`202`, `5,5 ms`)**, `Ready = 10`, **`10/10` xử lý sau bật lại** | **Tính sẵn sàng (Availability)** & tách rời thời gian |
-| **KB3: Restart RabbitMQ** | | 10 | Broker chết `~20,6 s`; `Ready: 10 → 10 → 0`; `queue_wait = 24,3–26,9 s`; **0 tin mất** | **Lưu thông điệp bền vững (Persistence)** & tự reconnect |
-| **KB4: Tải đột biến 150 req** | | 450 | P95 API Resp: Async **`249,81 ms`** vs Sync no-retry **`488,63 ms`** (1,96×) vs Sync retry×2 **`1223,38 ms`** (4,90×); `queue_wait` max `47,86 s` | **Làm phẳng tải (Load Leveling)** & chống Retry Storm |
-| **KB5: Crash trước ACK (Idem OFF)** | | 1 | 1 yêu cầu → 2 lần nhận (`redelivered=True`) → **2 hóa đơn trùng** (`#1`, `#2`) | Rủi ro **At-least-once delivery** & **Tính nhất quán** |
-| **KB6: Crash trước ACK (Idem ON)** | | 1 | 1 yêu cầu → 2 lần nhận → `DUPLICATE_SKIPPED` → **1 hóa đơn duy nhất** (chi phí `< 1 ms`) | **Xác nhận xử lý (ACK)** + **Idempotency** = Exactly-once nghiệp vụ |
-| **KB7: Poison Message → DLQ** | | 7 | 2 tin lỗi → **`tuition.dlq = 2`**, `tuition.retry = 0`; 5 tin hợp lệ → `invoice_id 1→5` (`~102 ms`) | **Cơ chế xử lý lỗi (Error Handling)** & cách ly Poison |
-| **KB8: RabbitMQ sập (SPOF)** | | 13 | Async: **`5/5` `503 PUBLISH_FAILED`** (`1004,96 ms`); Sync: **`2/2` `200 COMPLETED`** (`325,75 ms`); tự reconnect ở Pha 4 | Giới hạn **SPOF** của Broker & nhu cầu **Transactional Outbox** |
+| Kịch bản | Số mẫu | Chỉ số định lượng nổi bật | Thuộc tính chất lượng được kiểm chứng |
+|:--- |:---: |:--- |:--- |
+| **KB1: Baseline bình thường** | 40 | API Resp P50: Async **`4,31 ms`** vs Sync **`310,41 ms`** (~72×); E2E P50: Async `2949,38 ms` (do queue 20 tin / 1 consumer) vs Sync `310,41 ms` | Độ trễ phản hồi vs Độ trễ đầu-cuối (Queueing Theory) |
+| **KB2: Finance gián đoạn** | 27 | Sync: **`0/10` (`504`, `3005,4 ms`)**; Async: **`10/10` (`202`, `5,5 ms`)**, `Ready = 10`, **`10/10` xử lý sau bật lại** | **Tính sẵn sàng (Availability)** & tách rời thời gian |
+| **KB3: Restart RabbitMQ** | 10 | Broker chết `~20,6 s`; `Ready: 10 → 10 → 0`; `queue_wait = 24,3–26,9 s`; **0 tin mất** | **Lưu thông điệp bền vững (Persistence)** & tự reconnect |
+| **KB4: Tải đột biến 150 req** | 450 | P95 API Resp: Async **`249,81 ms`** vs Sync no-retry **`488,63 ms`** (1,96×) vs Sync retry×2 **`1223,38 ms`** (4,90×); `queue_wait` max `47,86 s` | **Làm phẳng tải (Load Leveling)** & chống Retry Storm |
+| **KB5: Crash trước ACK (Idem OFF)** | 1 | 1 yêu cầu → 2 lần nhận (`redelivered=True`) → **2 hóa đơn trùng** (`#1`, `#2`) | Rủi ro **At-least-once delivery** & **Tính nhất quán** |
+| **KB6: Crash trước ACK (Idem ON)** | 1 | 1 yêu cầu → 2 lần nhận → `DUPLICATE_SKIPPED` → **1 hóa đơn duy nhất** (chi phí `< 1 ms`) | **Xác nhận xử lý (ACK)** + **Idempotency** = Exactly-once nghiệp vụ |
+| **KB7: Poison Message → DLQ** | 7 | 2 tin lỗi → **`tuition.dlq = 2`**, `tuition.retry = 0`; 5 tin hợp lệ → `invoice_id 1→5` (`~102 ms`) | **Cơ chế xử lý lỗi (Error Handling)** & cách ly Poison |
+| **KB8: RabbitMQ sập (SPOF)** | 13 | Async: **`5/5` `503 PUBLISH_FAILED`** (`1004,96 ms`); Sync: **`2/2` `200 COMPLETED`** (`325,75 ms`); tự reconnect ở Pha 4 | Giới hạn **SPOF** của Broker & nhu cầu **Transactional Outbox** |
 
 **Ba kết luận thực nghiệm cốt lõi rút ra từ Chương 4:**
 1. **Không có phương án nào thắng tuyệt đối trên mọi tiêu chí:** Tích hợp bất đồng bộ (RabbitMQ) áp đảo về tốc độ phản hồi API (`~72×` ở tải thường, `~2,0–4,9×` ở P95 tải đột biến 150 req), tính sẵn sàng khi dịch vụ đích chết (`100%` vs `0%`), khả năng bảo toàn dữ liệu xuyên qua khởi động lại Broker (`10/10`) và khả năng cách ly lỗi độc hại (`DLQ`). Tuy nhiên, đổi lại là độ trễ E2E phụ thuộc tốc độ tiêu thụ của consumer, chi phí vận hành hạ tầng Broker, rủi ro lặp giao dịch nếu thiếu Idempotency và điểm lỗi đơn nếu Broker sập mà chưa có Transactional Outbox.
 2. **Idempotency và DLQ là điều kiện *bắt buộc*, không phải tùy chọn, khi dùng MOM:** Kịch bản 5–7 chứng minh rằng chỉ triển khai hàng đợi bền vững là chưa đủ cho nghiệp vụ tài chính; phải kết hợp đồng bộ *Manual ACK* + *bảng khóa `processed_requests` trong cùng transaction DB* + *DLX/DLQ* mới bảo toàn được tính toàn vẹn kế toán.
-3. **Tính minh bạch của số liệu đo đạc:** Toàn bộ 549 giao dịch trong 8 kịch bản đều vượt qua kiểm toán (UTC `.mmmZ`, độ trễ không âm) và (truy vết `request_id` 1–1), đồng thời ghi nhận trung thực cả ưu điểm lẫn giới hạn kỹ thuật (sai số wall-clock WSL2, hành vi `asyncio.sleep` ở Kịch bản 4 và SPOF của Broker ở Kịch bản 8) làm cơ sở khoa học vững chắc cho phần thảo luận kiến trúc ở Chương 5.
+3. **Tính minh bạch của số liệu đo đạc:** Toàn bộ 549 giao dịch trong 8 kịch bản đều vượt qua kiểm toán chuẩn thời gian UTC `.mmmZ`, độ trễ không âm và truy vết `request_id` 1–1, đồng thời ghi nhận trung thực cả ưu điểm lẫn giới hạn kỹ thuật (sai số wall-clock WSL2, hành vi `asyncio.sleep` ở Kịch bản 4 và SPOF của Broker ở Kịch bản 8) làm cơ sở khoa học vững chắc cho phần thảo luận kiến trúc ở Chương 5.
 
 ---
 
@@ -664,12 +664,12 @@ Chính thứ tự này tạo ra một khe hở không thể bịt bằng cấu h
 
 ```text
 Consumer nhận message → BEGIN → INSERT invoice → COMMIT → [SẬP] → chưa kịp ACK
- ↑
- Broker coi như chưa giao được
- → giao lại với redelivered = true
+                                                                   ↑
+                                          Broker coi như chưa giao được
+                                          → giao lại với redelivered = true
 ```
 
-Đồ án đã mô phỏng đúng khe hở đó bằng cờ `simulate_crash_before_ack`: consumer ghi hóa đơn, `COMMIT`, rồi gọi `os._exit(1)` **trước** `message.ack`. Kết quả đo ở Kịch bản 5 và Kịch bản 6 là hai lần nhận tin cho **cùng một** `request_id`:
+Đồ án đã mô phỏng đúng khe hở đó bằng cờ `simulate_crash_before_ack`: consumer ghi hóa đơn, `COMMIT`, rồi gọi `os._exit(1)` **trước** `message.ack()`. Kết quả đo ở Kịch bản 5 và Kịch bản 6 là hai lần nhận tin cho **cùng một** `request_id`:
 
 | Quan sát | Kịch bản 5 (Idempotency **OFF**) | Kịch bản 6 (Idempotency **ON**) |
 |:--- |:--- |:--- |
@@ -727,7 +727,7 @@ Ba tính chất quan trọng của phương án này:
 
 ### 5.2.2. Vì sao không đặt `UNIQUE(request_id)` trên chính bảng hóa đơn
 
-Đây là bẫy mà đồ án cố tình tránh. Ba lý do:
+Đây là bẫy thiết kế mà đồ án chủ động phòng tránh. Ba lý do:
 
 1. **Ràng buộc cứng không bật/tắt được.** Đề bài yêu cầu **thực nghiệm cả hai trạng thái** (Kịch bản 5 tạo 2 hóa đơn trùng, Kịch bản 6 chặn trùng). Một `UNIQUE` ở schema là vĩnh viễn — muốn demo trạng thái "OFF" phải `ALTER TABLE` giữa phiên, không trung thực và không tái lập được.
 2. **`UNIQUE` chặn sai ngữ nghĩa nghiệp vụ.** Một `request_id` có thể tương ứng **nhiều hóa đơn hợp lệ** (ví dụ: học phí chia 2 đợt, hoặc một yêu cầu đăng ký tạo hóa đơn học phí + hóa đơn phụ phí). `UNIQUE` sẽ chặn nhầm và biến lỗi nghiệp vụ thành lỗi ràng buộc dữ liệu.
@@ -777,9 +777,9 @@ Kịch bản 8 cho thấy **rủi ro thứ ba, phổ biến hơn cả**: Broker 
 
 ```sql
 BEGIN;
- INSERT INTO tuition_requests (..., status) VALUES (..., 'OUTBOX_PENDING');
- INSERT INTO outbox_events (event_id, aggregate_id, event_type, routing_key, payload, status)
- VALUES ($1, $2, 'TUITION_CREATED', 'tuition.created', $3::jsonb, 'NEW');
+  INSERT INTO tuition_requests (..., status) VALUES (..., 'OUTBOX_PENDING');
+  INSERT INTO outbox_events (event_id, aggregate_id, event_type, routing_key, payload, status)
+  VALUES ($1, $2, 'TUITION_CREATED', 'tuition.created', $3::jsonb, 'NEW');
 COMMIT; -- một giao dịch ACID duy nhất trên academic-db
 -- API trả 202 ngay sau COMMIT, kể cả khi RabbitMQ đang chết.
 ```
@@ -788,7 +788,7 @@ COMMIT; -- một giao dịch ACID duy nhất trên academic-db
 -- Relay (chạy mỗi 500 ms, có thể nhiều replica an toàn nhờ SKIP LOCKED)
 SELECT event_id, routing_key, payload
 FROM outbox_events
-WHERE status = 'NEW' AND available_at <= NOW
+WHERE status = 'NEW' AND available_at <= NOW()
 ORDER BY created_at
 LIMIT 50
 FOR UPDATE SKIP LOCKED;
@@ -796,7 +796,7 @@ FOR UPDATE SKIP LOCKED;
 -- Với từng dòng: publish + Publisher Confirm
 -- Confirm ACK -> UPDATE outbox_events SET status='PUBLISHED' WHERE event_id=$1
 -- Lỗi/timeout -> UPDATE outbox_events SET attempts=attempts+1,
--- available_at = NOW + (backoff) WHERE event_id=$1
+-- available_at = NOW() + (backoff) WHERE event_id=$1
 ```
 
 **Vì sao Outbox xóa được cả ba cửa sổ hỏng:**
@@ -845,7 +845,7 @@ Quorum Queue (RabbitMQ 3.8+, mặc định từ 3.13/4.0) `[8]` thay mô hình m
 ### 5.4.3. Khuyến nghị cho môi trường sản xuất
 
 1. Dùng **Quorum Queue** (`x-queue-type: quorum`) cho `tuition.queue` và `tuition.retry`, cluster **≥ 3 node** khác rack/zone.
-2. Giữ **Publisher Confirms** (đã có,) — với quorum, confirm mang nghĩa mạnh hơn: đa số node đã nhận.
+2. Giữ **Publisher Confirms** (đã có) — với quorum, confirm mang nghĩa mạnh hơn: đa số node đã nhận.
 3. Giữ **Manual ACK + `prefetch` hợp lý** (đồ án dùng `prefetch=1`; sản xuất nên `10–50` cho thông lượng, vẫn nhỏ hơn nhiều so với khối lượng xử lý một lô).
 4. DLQ cũng nên là quorum queue; bổ sung chính sách **replay có kiểm soát** (xem 5.5.4).
 
@@ -921,15 +921,15 @@ Chương 6 sẽ tổng kết toàn bộ đồ án, đúc kết bài học chọn
 Thông qua việc xây dựng nguyên mẫu thực chiến gồm **6 container Docker độc lập** (Python FastAPI `[12]`, PostgreSQL 16, RabbitMQ 3.13) và kiểm chứng định lượng trên **549 giao dịch thực nghiệm** qua 8 kịch bản đối chứng, đồ án đã giải quyết trọn vẹn toàn bộ mục tiêu của Chủ đề 06 bằng số liệu đo đạc thực tế:
 
 1. **Về hiệu năng phản hồi và khả năng hấp thụ tải đột biến:**
- - Ở điều kiện hoạt động bình thường (Kịch bản 1, độ trễ xử lý tại Finance `300 ms`), tích hợp bất đồng bộ qua RabbitMQ rút ngắn thời gian phản hồi phía người dùng (*API Response Time* tại trung vị P50) từ **`310,41 ms`** xuống **`4,31 ms`** (**nhanh gấp `~72 lần`**).
- - Dưới đỉnh tải đột biến **150 yêu cầu đồng thời** (Kịch bản 4), RabbitMQ đóng vai trò bộ đệm làm phẳng tải (*Queue-Based Load Leveling* `[1]`), giữ độ trễ phản hồi P95 chỉ **`249,81 ms`**, nhanh hơn **`1,96 lần`** so với REST không retry (`488,63 ms`) và **`4,90 lần`** so với REST bật `sync_retry` 2 lần (`1223,38 ms`).
+   - Ở điều kiện hoạt động bình thường (Kịch bản 1, độ trễ xử lý tại Finance `300 ms`), tích hợp bất đồng bộ qua RabbitMQ rút ngắn thời gian phản hồi phía người dùng (*API Response Time* tại trung vị P50) từ **`310,41 ms`** xuống **`4,31 ms`** (**nhanh gấp `~72 lần`**).
+   - Dưới đỉnh tải đột biến **150 yêu cầu đồng thời** (Kịch bản 4), RabbitMQ đóng vai trò bộ đệm làm phẳng tải (*Queue-Based Load Leveling* `[1]`), giữ độ trễ phản hồi P95 chỉ **`249,81 ms`**, nhanh hơn **`1,96 lần`** so với REST không retry (`488,63 ms`) và **`4,90 lần`** so với REST bật `sync_retry` 2 lần (`1223,38 ms`).
 2. **Về tính sẵn sàng và độ bền dữ liệu trước sự cố hạ tầng:**
- - Khi phân hệ `Finance` ngừng hoạt động hoàn toàn (Kịch bản 2), trong pha downtime kênh REST đồng bộ thất bại **`10/10` (`0%` trong pha downtime; tổng kịch bản đạt `2/12` tính cả 2 mẫu baseline)** với tổng thời gian treo kết nối `30,06 giây` (`504 TIMEOUT`), trong khi kênh bất đồng bộ tiếp nhận **`10/10` trong pha downtime (`100%`, P50 `5,5 ms`)**, bảo toàn trong hàng đợi và tự động xử lý hoàn tất 100% ngay khi `Finance` khôi phục.
- - Khi chính RabbitMQ khởi động lại giữa chừng (Kịch bản 3, gián đoạn `~20,6 giây`), bộ ba cấu hình bền vững (`hostname: rabbitmq` cố định tên node Mnesia + named volume `rabbitmq_data` + `durable=true` & `delivery_mode=2`) bảo toàn nguyên vẹn **`10/10` thông điệp (`0` mất mát)** `[4]`.
+   - Khi phân hệ `Finance` ngừng hoạt động hoàn toàn (Kịch bản 2), trong pha downtime kênh REST đồng bộ thất bại **`10/10` (`0%` trong pha downtime; tổng kịch bản đạt `2/12` tính cả 2 mẫu baseline)** với tổng thời gian treo kết nối `30,06 giây` (`504 TIMEOUT`), trong khi kênh bất đồng bộ tiếp nhận **`10/10` trong pha downtime (`100%`, P50 `5,5 ms`)**, bảo toàn trong hàng đợi và tự động xử lý hoàn tất 100% ngay khi `Finance` khôi phục.
+   - Khi chính RabbitMQ khởi động lại giữa chừng (Kịch bản 3, gián đoạn `~20,6 giây`), bộ ba cấu hình bền vững (`hostname: rabbitmq` cố định tên node Mnesia + named volume `rabbitmq_data` + `durable=true` & `delivery_mode=2`) bảo toàn nguyên vẹn **`10/10` thông điệp (`0` mất mát)** `[4]`.
 3. **Về tính toàn vẹn tài chính, cách ly lỗi và nhận diện giới hạn kiến trúc:**
- - Thực nghiệm Kịch bản 5 và 6 chứng minh *At-least-once delivery* tất yếu dẫn tới tạo **2 hóa đơn trùng** nếu thiếu kiểm soát lũy đẳng, và việc kết hợp *Manual ACK* với bảng khóa nguyên tử `processed_requests(request_id PK)` trong cùng giao dịch ACID PostgreSQL `[6]` (an toàn hơn khóa rời trên Redis `[11]`) giúp đạt **Exactly-Once về mặt nghiệp vụ** với chi phí dưới **`1 ms`** (`5,28 ms` vs `4,50 ms`) `[3]`, `[7]`.
- - Kịch bản 7 xác nhận cơ chế `nack(requeue=False)` + `tuition.dlx` cách ly tức thời 2 *Poison Message* vào `tuition.dlq` (`Ready = 2`) mà không làm gián đoạn 5 yêu cầu hợp lệ xen kẽ (`invoice_id 1 → 5`).
- - Ngược lại, Kịch bản 8 chỉ ra khách quan rằng khi chính RabbitMQ dừng hoạt động, toàn bộ `5/5` yêu cầu Async bị từ chối với HTTP `503 PUBLISH_FAILED` (`~1005 ms`) trong khi `2/2` yêu cầu Sync gọi thẳng `finance-api` vẫn hoàn tất `200 COMPLETED` (`~326 ms`) — khẳng định Message Broker đơn lẻ sẽ trở thành *Single Point of Failure (SPOF)* nếu thiếu mẫu thiết kế *Transactional Outbox*.
+   - Thực nghiệm Kịch bản 5 và 6 chứng minh *At-least-once delivery* tất yếu dẫn tới tạo **2 hóa đơn trùng** nếu thiếu kiểm soát lũy đẳng, và việc kết hợp *Manual ACK* với bảng khóa nguyên tử `processed_requests(request_id PK)` trong cùng giao dịch ACID PostgreSQL `[6]` (an toàn hơn khóa rời trên Redis `[11]`) giúp đạt **Exactly-Once về mặt nghiệp vụ** với chi phí dưới **`1 ms`** (`5,28 ms` vs `4,50 ms`) `[3]`, `[7]`.
+   - Kịch bản 7 xác nhận cơ chế `nack(requeue=False)` + `tuition.dlx` cách ly tức thời 2 *Poison Message* vào `tuition.dlq` (`Ready = 2`) mà không làm gián đoạn 5 yêu cầu hợp lệ xen kẽ (`invoice_id 1 → 5`).
+   - Ngược lại, Kịch bản 8 chỉ ra khách quan rằng khi chính RabbitMQ dừng hoạt động, toàn bộ `5/5` yêu cầu Async bị từ chối với HTTP `503 PUBLISH_FAILED` (`~1005 ms`) trong khi `2/2` yêu cầu Sync gọi thẳng `finance-api` vẫn hoàn tất `200 COMPLETED` (`~326 ms`) — khẳng định Message Broker đơn lẻ sẽ trở thành *Single Point of Failure (SPOF)* nếu thiếu mẫu thiết kế *Transactional Outbox*.
 
 ---
 
@@ -950,13 +950,13 @@ Từ số liệu thực nghiệm, việc lựa chọn giữa REST API đồng b�
 Để giữ hệ thống nguyên mẫu gọn nhẹ, dễ tái lập bằng một lệnh duy nhất trên máy cá nhân phục vụ mục tiêu kiểm chứng học thuật, đồ án vẫn còn một số giới hạn có chủ đích và đề xuất **4 hướng nâng cấp trực tiếp lên chuẩn sản xuất (*Production-ready*)**:
 
 1. **Triển khai *Transactional Outbox Pattern* kết hợp *Change Data Capture (Debezium)*:**
- Thay vì publish trực tiếp lên RabbitMQ trong luồng xử lý HTTP của `academic-service` (vẫn chịu lỗi `503` khi Broker tắt ở Kịch bản 8 và tiềm ẩn cửa sổ *Dual-Write*), nâng cấp lên ghi nguyên tử bảng `outbox_events` chung transaction với `tuition_requests`, sau đó dùng tiến trình Outbox Relay hoặc Debezium đọc nhật ký WAL của PostgreSQL đẩy sang RabbitMQ `[2]`, `[3]`.
+   Thay vì publish trực tiếp lên RabbitMQ trong luồng xử lý HTTP của `academic-service` (vẫn chịu lỗi `503` khi Broker tắt ở Kịch bản 8 và tiềm ẩn cửa sổ *Dual-Write*), nâng cấp lên ghi nguyên tử bảng `outbox_events` chung transaction với `tuition_requests`, sau đó dùng tiến trình Outbox Relay hoặc Debezium đọc nhật ký WAL của PostgreSQL đẩy sang RabbitMQ `[2]`, `[3]`.
 2. **Nâng cấp từ Classic Durable Queue lên *RabbitMQ Quorum Queues* (cụm ≥ 3 node):**
- Chuyển `tuition.queue`, `tuition.retry` và `tuition.dlq` sang `x-queue-type: quorum` vận hành trên thuật toán đồng thuận **Raft** `[8]`. Khi đó, *Publisher Confirm* đảm bảo thông điệp đã được sao chép an toàn trên đa số node, chịu được lỗi hỏng ổ đĩa vật lý của một máy chủ Broker mà không mất dữ liệu.
+   Chuyển `tuition.queue`, `tuition.retry` và `tuition.dlq` sang `x-queue-type: quorum` vận hành trên thuật toán đồng thuận **Raft** `[8]`. Khi đó, *Publisher Confirm* đảm bảo thông điệp đã được sao chép an toàn trên đa số node, chịu được lỗi hỏng ổ đĩa vật lý của một máy chủ Broker mà không mất dữ liệu.
 3. **Mở rộng ngang (*Horizontal Scaling*) tầng `finance-consumer` và công cụ Replay DLQ có kiểm soát:**
- Nhờ bảng khóa `processed_requests` đã giải quyết triệt để tranh chấp đồng thời ở tầng PostgreSQL (`ON CONFLICT DO NOTHING` `[9]`), hệ thống có thể tăng số replica của `finance-consumer` và nâng `prefetch_count` lên `10–50` để giảm mạnh `queue_wait_time_ms` ở Kịch bản 4 mà vẫn an toàn tuyệt đối, đồng thời bổ sung công cụ quản trị duyệt và phát lại (*Controlled Replay*) các bản tin từ `tuition.dlq` sau khi đã khắc phục lỗi nguồn.
+   Nhờ bảng khóa `processed_requests` đã giải quyết triệt để tranh chấp đồng thời ở tầng PostgreSQL (`ON CONFLICT DO NOTHING` `[9]`), hệ thống có thể tăng số replica của `finance-consumer` và nâng `prefetch_count` lên `10–50` để giảm mạnh `queue_wait_time_ms` ở Kịch bản 4 mà vẫn an toàn tuyệt đối, đồng thời bổ sung công cụ quản trị duyệt và phát lại (*Controlled Replay*) các bản tin từ `tuition.dlq` sau khi đã khắc phục lỗi nguồn.
 4. **Tích hợp quan sát phân tán toàn diện (*OpenTelemetry + Prometheus/Grafana*):**
- Nâng cấp cơ chế truyền `request_id` thủ công hiện tại lên chuẩn W3C `traceparent` với **OpenTelemetry** `[10]`, kết hợp thu thập chuỗi thời gian độ sâu hàng đợi, tỷ lệ retry và độ trễ phân vị P50/P95/P99 theo thời gian thực trên Prometheus & Grafana để cảnh báo chủ động trước khi hàng đợi dồn ứ.
+   Nâng cấp cơ chế truyền `request_id` thủ công hiện tại lên chuẩn W3C `traceparent` với **OpenTelemetry** `[10]`, kết hợp thu thập chuỗi thời gian độ sâu hàng đợi, tỷ lệ retry và độ trễ phân vị P50/P95/P99 theo thời gian thực trên Prometheus & Grafana để cảnh báo chủ động trước khi hàng đợi dồn ứ.
 
 ---
 
@@ -997,25 +997,25 @@ Từ số liệu thực nghiệm, việc lựa chọn giữa REST API đồng b�
 
 ---
 
-## A.2. Bảng Kiểm chứng 15 Hạng mục Kỹ thuật & Chống Bẫy Demo ( →)
+## A.2. Bảng Kiểm chứng 15 Hạng mục Kỹ thuật & Chống Bẫy Demo
 
-| Mã CHK | Hạng mục kỹ thuật | Vị trí cấu hình / Mã nguồn minh chứng | Trạng thái |
+| STT | Hạng mục kỹ thuật | Vị trí cấu hình / Mã nguồn minh chứng | Trạng thái |
 |:---: |:--- |:--- |:---: |
-| | Bỏ `UNIQUE` trên `tuition_invoices`, tách bảng `processed_requests` | [`init_finance.sql`](../../infra/postgres/init_finance.sql), [`processing.py`](../../finance-service/app/processing.py) | ✅ Đã kiểm chứng |
-| | Cố định `hostname: rabbitmq` & `RABBITMQ_NODENAME=rabbit@rabbitmq` + named volume | [`docker-compose.yml`](../../docker-compose.yml) (dòng 64–76) | ✅ Đã kiểm chứng |
-| | Tách rời 2 container `finance-api` và `finance-consumer` (`restart: always`) | [`docker-compose.yml`](../../docker-compose.yml) (dòng 133–215), [`07-linh-checklist-verification.md`](../architecture/07-linh-checklist-verification.md) | ✅ Đã kiểm chứng |
-| | `/monitor/overview` đặt timeout `0.4s` & `return_exceptions=True` chống treo UI | [`monitor.py`](../../academic-service/app/routers/monitor.py), [`06-duc-checklist-verification.md`](../architecture/06-duc-checklist-verification.md) | ✅ Đã kiểm chứng |
-| | Thực nghiệm Poison Message sang `tuition.dlq` không gây tắc hàng đợi chính | [`consumer.py`](../../finance-service/app/consumer.py), [`scenario7_poison_dlq/`](../evidence/scenario7_poison_dlq/README.md) | ✅ Đã kiểm chứng |
-| | FastAPI tự xuất OpenAPI 3.1 + Dashboard tĩnh cùng origin không lỗi CORS | [`export_openapi.py`](../../scripts/export_openapi.py), [`main.py`](../../academic-service/app/main.py) | ✅ Đã kiểm chứng |
-| | Chống crash-loop: chỉ `os._exit(1)` khi `simulate_crash_before_ack` và `not redelivered` | [`consumer.py`](../../finance-service/app/consumer.py) (dòng 333–365) | ✅ Đã kiểm chứng |
-| | Chuẩn hóa `TIMESTAMPTZ` UTC `.mmmZ` và 4 chỉ số độ trễ không âm (`>= 0`) | [`logger.py`](../../shared/logger.py), 549 dòng CSV trong `docs/evidence/` | ✅ Đã kiểm chứng |
-| | Healthcheck 6/6 container + `aio_pika.connect_robust` tự động kết nối lại | [`docker-compose.yml`](../../docker-compose.yml), [`rabbitmq_publisher.py`](../../academic-service/app/rabbitmq_publisher.py), [`consumer.py`](../../finance-service/app/consumer.py) | ✅ Đã kiểm chứng |
-| | Bật `mandatory=True` + Publisher Confirms, trả `503 PUBLISH_FAILED` khi Broker tắt | [`rabbitmq_publisher.py`](../../academic-service/app/rabbitmq_publisher.py), [`scenario8_broker_failure/`](../evidence/scenario8_broker_failure/README.md) | ✅ Đã kiểm chứng |
-| | Tách biệt Poison (`nack requeue=False` → DLQ) và lỗi tạm (`tuition.retry`, `x-death <= 3`) | [`definitions.json`](../../infra/rabbitmq/definitions.json), [`consumer.py`](../../finance-service/app/consumer.py) | ✅ Đã kiểm chứng |
-| | API Reset 1-Click (`POST /monitor/reset`) xóa 3 queue + 2 DB (`RESTART IDENTITY`) & Export CSV | [`monitor.py`](../../academic-service/app/routers/monitor.py), [`admin.py`](../../finance-service/app/routers/admin.py), [`repository.py`](../../academic-service/app/repository.py) | ✅ Đã kiểm chứng |
-| | Tùy chọn `sync_retry` công bằng (tối đa 2 lần cho lỗi mạng/5xx, không retry 4xx) | [`sync_client.py`](../../academic-service/app/sync_client.py), [`test4_spike_load.csv`](../evidence/scenario4_spike_load/test4_spike_load.csv) | ✅ Đã kiểm chứng |
-| | JSON Structured Logging gắn `request_id` xuyên suốt các container | [`logger.py`](../../shared/logger.py), 2.129 dòng `.jsonl` trong `docs/evidence/` | ✅ Đã kiểm chứng |
-| | Bộ kiểm thử tự động `pytest` & Ma trận đối chiếu yêu cầu đề bài | [`tests/integration/`](../../tests/integration/README.md), Phụ lục A & B | ✅ Đã kiểm chứng |
+| **01** | Bỏ `UNIQUE` trên `tuition_invoices`, tách bảng `processed_requests` | [`init_finance.sql`](../../infra/postgres/init_finance.sql), [`processing.py`](../../finance-service/app/processing.py) | ✅ Đã kiểm chứng |
+| **02** | Cố định `hostname: rabbitmq` & `RABBITMQ_NODENAME=rabbit@rabbitmq` + named volume | [`docker-compose.yml`](../../docker-compose.yml) (dòng 64–76) | ✅ Đã kiểm chứng |
+| **03** | Tách rời 2 container `finance-api` và `finance-consumer` (`restart: always`) | [`docker-compose.yml`](../../docker-compose.yml) (dòng 133–215), [`07-linh-checklist-verification.md`](../architecture/07-linh-checklist-verification.md) | ✅ Đã kiểm chứng |
+| **04** | `/monitor/overview` đặt timeout `0.4s` & `return_exceptions=True` chống treo UI | [`monitor.py`](../../academic-service/app/routers/monitor.py), [`06-duc-checklist-verification.md`](../architecture/06-duc-checklist-verification.md) | ✅ Đã kiểm chứng |
+| **05** | Thực nghiệm Poison Message sang `tuition.dlq` không gây tắc hàng đợi chính | [`consumer.py`](../../finance-service/app/consumer.py), [`scenario7_poison_dlq/`](../evidence/scenario7_poison_dlq/README.md) | ✅ Đã kiểm chứng |
+| **06** | FastAPI tự xuất OpenAPI 3.1 + Dashboard tĩnh cùng origin không lỗi CORS | [`export_openapi.py`](../../scripts/export_openapi.py), [`main.py`](../../academic-service/app/main.py) | ✅ Đã kiểm chứng |
+| **07** | Chống crash-loop: chỉ `os._exit(1)` khi `simulate_crash_before_ack` và `not redelivered` | [`consumer.py`](../../finance-service/app/consumer.py) (dòng 333–365) | ✅ Đã kiểm chứng |
+| **08** | Chuẩn hóa `TIMESTAMPTZ` UTC `.mmmZ` và 4 chỉ số độ trễ không âm (`>= 0`) | [`logger.py`](../../shared/logger.py), 549 dòng CSV trong `docs/evidence/` | ✅ Đã kiểm chứng |
+| **09** | Healthcheck 6/6 container + `aio_pika.connect_robust` tự động kết nối lại | [`docker-compose.yml`](../../docker-compose.yml), [`rabbitmq_publisher.py`](../../academic-service/app/rabbitmq_publisher.py), [`consumer.py`](../../finance-service/app/consumer.py) | ✅ Đã kiểm chứng |
+| **10** | Bật `mandatory=True` + Publisher Confirms, trả `503 PUBLISH_FAILED` khi Broker tắt | [`rabbitmq_publisher.py`](../../academic-service/app/rabbitmq_publisher.py), [`scenario8_broker_failure/`](../evidence/scenario8_broker_failure/README.md) | ✅ Đã kiểm chứng |
+| **11** | Tách biệt Poison (`nack requeue=False` → DLQ) và lỗi tạm (`tuition.retry`, `x-death <= 3`) | [`definitions.json`](../../infra/rabbitmq/definitions.json), [`consumer.py`](../../finance-service/app/consumer.py) | ✅ Đã kiểm chứng |
+| **12** | API Reset 1-Click (`POST /monitor/reset`) xóa 3 queue + 2 DB (`RESTART IDENTITY`) & Export CSV | [`monitor.py`](../../academic-service/app/routers/monitor.py), [`admin.py`](../../finance-service/app/routers/admin.py), [`repository.py`](../../academic-service/app/repository.py) | ✅ Đã kiểm chứng |
+| **13** | Tùy chọn `sync_retry` công bằng (tối đa 2 lần cho lỗi mạng/5xx, không retry 4xx) | [`sync_client.py`](../../academic-service/app/sync_client.py), [`test4_spike_load.csv`](../evidence/scenario4_spike_load/test4_spike_load.csv) | ✅ Đã kiểm chứng |
+| **14** | JSON Structured Logging gắn `request_id` xuyên suốt các container | [`logger.py`](../../shared/logger.py), 2.129 dòng `.jsonl` trong `docs/evidence/` | ✅ Đã kiểm chứng |
+| **15** | Bộ kiểm thử tự động `pytest` & Ma trận đối chiếu yêu cầu đề bài | [`tests/integration/`](../../tests/integration/README.md), Phụ lục A & B | ✅ Đã kiểm chứng |
 
 ---
 
@@ -1099,13 +1099,13 @@ docker stop rabbitmq
 
 # 3. Gửi Async -> Nhận ngay HTTP 503 PUBLISH_FAILED (RABBITMQ_UNAVAILABLE) trong ~1s
 curl -i -X POST http://localhost:8001/academic/tuition/async \
- -H "Content-Type: application/json" \
- -d '{"student_id":"B22DCCN804","student_name":"Test Broker Down","semester":"2026-1","credits":15,"amount":"7500000.00"}'
+  -H "Content-Type: application/json" \
+  -d '{"student_id":"B22DCCN804","student_name":"Test Broker Down","semester":"2026-1","credits":15,"amount":"7500000.00"}'
 
 # 4. Đối chứng gửi Sync lúc RabbitMQ đang tắt -> Vẫn nhận HTTP 200 COMPLETED bình thường!
 curl -i -X POST http://localhost:8001/academic/tuition/sync \
- -H "Content-Type: application/json" \
- -d '{"student_id":"B22DCCN809","student_name":"Test Sync Alive","semester":"2026-1","credits":15,"amount":"7500000.00"}'
+  -H "Content-Type: application/json" \
+  -d '{"student_id":"B22DCCN809","student_name":"Test Sync Alive","semester":"2026-1","credits":15,"amount":"7500000.00"}'
 
 # 5. Bật lại RabbitMQ -> Academic tự kết nối lại, gửi Async trả về HTTP 202 QUEUED
 docker start rabbitmq
