@@ -7,6 +7,7 @@ from uuid import UUID
 
 import aio_pika
 from aio_pika import IncomingMessage
+from aio_pika.exceptions import AMQPException
 
 from shared.logger import get_logger, reset_request_id, set_request_id, utc_now
 from shared.schemas import TuitionMessagePayload
@@ -406,12 +407,22 @@ async def consume() -> None:
                         )
                         action = await _unexpected_failure(message, channel, exc)
 
-                    if action == "ack":
-                        await message.ack()  # ACK only after successful DB commit
-                    elif action == "retry":
-                        await message.ack()  # original already republished with confirms
-                    else:  # "dlq"
-                        await message.nack(requeue=False)  # route to tuition.dlq via DLX
+                    try:
+                        if action == "ack":
+                            await message.ack()  # ACK only after successful DB commit
+                        elif action == "retry":
+                            await message.ack()  # original already republished with confirms
+                        else:  # "dlq"
+                            await message.nack(requeue=False)  # route to tuition.dlq via DLX
+                    except (AMQPException, RuntimeError, ConnectionError) as exc:
+                        # RabbitMQ restarting while the worker was sleeping kills the channel.
+                        # The message stays unacked, so it is redelivered once we reconnect;
+                        # exiting the iterator lets connect_robust (and restart: always) recover.
+                        logger.warning(
+                            "AMQP settlement failed; message left unacked for redelivery",
+                            extra={"event": "SETTLEMENT_FAILED", "error": str(exc)},
+                        )
+                        break
     finally:
         await close_pool()
 
