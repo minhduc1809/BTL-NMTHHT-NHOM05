@@ -20,7 +20,7 @@ Toàn bộ **9/9 hạng mục nền tảng** của Giai đoạn 1 đã được 
 | `G1-05` | Hợp đồng API & chuẩn xuất OpenAPI từ FastAPI | Linh | Phúc | [02-api-contract.md](./02-api-contract.md), [shared/schemas.py](../../shared/schemas.py) | ✅ Đã chốt |
 | `G1-06` | Message Schema & RabbitMQ Topology (Retry/DLQ) | Phúc | Linh | [04-rabbitmq-topology.md](./04-rabbitmq-topology.md), [definitions.json](../../infra/rabbitmq/definitions.json) | ✅ Đã chốt |
 | `G1-07` | DB Schema tách bảng khóa `processed_requests` | Linh | Phúc | [03-database-schema.md](./03-database-schema.md), [init_academic.sql](../../infra/postgres/init_academic.sql), [init_finance.sql](../../infra/postgres/init_finance.sql) | ✅ Đã chốt |
-| `G1-08` | Chuẩn UTC `.mmmZ`, Correlation ID & 4 chỉ số | Linh | Đức | [metrics-and-logging-spec.md](./metrics-and-logging-spec.md), [shared/logger.py](../../shared/logger.py) | ✅ Đã chốt *(1 lưu ý đồng bộ tên event dòng 78)* |
+| `G1-08` | Chuẩn UTC `.mmmZ`, Correlation ID & 4 chỉ số | Linh | Đức | [metrics-and-logging-spec.md](./metrics-and-logging-spec.md), [shared/logger.py](../../shared/logger.py) | ✅ Đã chốt |
 | `G1-09` | Bộ 5 Sơ đồ tuần tự (Sequence Diagrams) | Đức | Linh | [02-sequence-diagrams.md](../diagrams/02-sequence-diagrams.md) + `seq-01`..`seq-05` (`.mmd`/`.svg`) | ✅ Đã chốt |
 
 ### 1.1. Các Quyết định Kiến trúc Đóng băng (Frozen Decisions)
@@ -65,7 +65,7 @@ Toàn bộ 15 hạng mục rủi ro đã được đối chiếu chéo từ thi�
 | :--- | :--- | :--- |
 | `CHK-01`, `CHK-02`, `CHK-03`, `CHK-05`, `CHK-07`, `CHK-09`, `CHK-10`, `CHK-11` | ✅ Đã khớp 100% thiết kế & code | Đã được chứng minh bằng số liệu chạy Docker thật qua Kịch bản 2, 3, 5, 6, 7, 8 (`G4-05`, `G4-06`, `G4-08`, `G4-09`, `G4-10`, `G4-11`). |
 | `CHK-04`, `CHK-06`, `CHK-12`, `CHK-13` | ✅ Đã khớp 100% thiết kế & code | `/monitor/overview` (`0.4s` fallback), `/monitor/reset`, `/monitor/export.csv`, proxy `/monitor/finance-config`, Dashboard tĩnh và `run_benchmark.py` đã merge lên `main`; sẵn sàng nghiệm thu live trên Docker. |
-| `CHK-08`, `CHK-14` | ✅ Đã khớp 100% tầng code & CSV/JSONL | Lưu ý đồng bộ 1 dòng tài liệu: cập nhật dòng 78 [metrics-and-logging-spec.md](./metrics-and-logging-spec.md) theo tên event thực tế phía Finance (`PROCESSED`, `TRANSIENT_RETRY`, `CRASH_BEFORE_ACK`). |
+| `CHK-08`, `CHK-14` | ✅ Đã khớp 100% tầng code, tài liệu & CSV/JSONL | Đã đồng bộ danh mục tên event tại [metrics-and-logging-spec.md](./metrics-and-logging-spec.md) khớp 100% log thực tế của Academic & Finance (`PROCESSED`, `TRANSIENT_RETRY`, `CRASH_BEFORE_ACK`, `FINANCE_STATE_RESET`). |
 | `CHK-15` | 🔄 Đang hoàn tất | Bộ `pytest` (`test_finance_*`, `test_rabbitmq_definitions.py`, `test_monitor_and_e2e.py`) và Ma trận đề bài (`G1-10`) đã có; sẽ chạy xanh toàn bộ bộ test trước đóng băng `G4-13` và đưa vào Phụ lục `G5-06`. |
 
 ### Nhật ký các Lỗ hổng Logic đã Phát hiện & Chốt Khắc phục trong Rà soát Chéo

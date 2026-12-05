@@ -75,4 +75,4 @@ Mọi container Python (`academic-service`, `finance-api`, `finance-consumer`) g
 
 ### Danh mục Tên Sự kiện (`event`) Chuẩn hóa
 - **Phía `academic-service`:** `TUITION_SYNC_SENT`, `TUITION_SYNC_RETRYING`, `TUITION_SYNC_COMPLETED`, `TUITION_SYNC_FAILED`, `TUITION_ASYNC_QUEUED`, `PUBLISH_FAILED`, `RUNTIME_CONFIG_UPDATED`, `ACADEMIC_STATE_RESET`.
-- **Phía `finance-api` & `finance-consumer`:** `TUITION_RECEIVED`, `TUITION_PROCESSED`, `DUPLICATE_SKIPPED`, `VALIDATION_REJECTED`, `TRANSIENT_ERROR_RETRY`, `CRASH_BEFORE_ACK_TRIGGERED`.
+- **Phía `finance-api` & `finance-consumer`:** `TUITION_RECEIVED`, `PROCESSED`, `DUPLICATE_SKIPPED`, `VALIDATION_REJECTED`, `TRANSIENT_RETRY`, `CRASH_BEFORE_ACK`, `FINANCE_STATE_RESET`.
