@@ -13,10 +13,10 @@ Thư mục `tests/integration/` bao gồm **hai lớp kiểm thử tách biệt*
 | `test_finance_sync_audit.py` | Audit log nhánh Sync & chuẩn hóa thời gian | 3 | Không |
 | `test_rabbitmq_definitions.py` | Quyền user `tuition_app` & cấu hình durable topology trong `definitions.json` | 4 | Không |
 | `test_duc_checklists.py` | Kiểm toán 5 bẫy kỹ thuật `CHK-04`, `CHK-06`, `CHK-12`, `CHK-13`, `CHK-15` | 5 | Không |
-| `test_monitor_and_e2e.py` *(nhóm Offline)* | `/monitor/overview` fallback 0.4s, thứ tự purge→reset, khóa `X-Monitor-Token`/Host guard, `X-Monitor-Warnings`, chống CSV formula injection | 9 | Không |
+| `test_monitor_and_e2e.py` *(nhóm Offline)* | `/monitor/overview` fallback 0.4s, thứ tự purge→reset, khóa `X-Monitor-Token`/Host guard, `X-Monitor-Warnings`, chống CSV formula injection, ánh xạ `retry_attempt` Async | 10 | Không |
 | `test_monitor_and_e2e.py` *(nhóm `@pytest.mark.live`)* | E2E thực tế xuyên 6 container: Happy Path Sync/Async + CSV, Poison → `tuition.dlq`, Idempotency ON vs OFF | **3** | **Có (`6/6 healthy`)** |
 
-- **Tổng số bài kiểm thử:** **41 bài** (**38 bài offline** + **3 bài `@pytest.mark.live`**).
+- **Tổng số bài kiểm thử:** **42 bài** (**39 bài offline** + **3 bài `@pytest.mark.live`**).
 
 ---
 
@@ -28,11 +28,11 @@ Cấu hình `pytest.ini` ở thư mục gốc đã bật sẵn `-rs` (luôn in r
 ```bash
 pytest -m "not live"
 ```
-Kết quả kỳ vọng: **`38 passed, 3 deselected`** (0 failed, 0 skipped).
+Kết quả kỳ vọng: **`39 passed, 3 deselected`** (0 failed, 0 skipped).
 
-### Chế độ 2 — Chạy Toàn bộ 41/41 kèm bắt buộc Docker sống (`LIVE_E2E=1`)
+### Chế độ 2 — Chạy Toàn bộ 42/42 kèm bắt buộc Docker sống (`LIVE_E2E=1`)
 ```bash
 bash scripts/check_env.sh --up --timeout 120
 LIVE_E2E=1 pytest -v
 ```
-> **Lưu ý quan trọng:** Khi đặt `LIVE_E2E=1` (hoặc `REQUIRE_LIVE_STACK=1`), nếu bất kỳ container nào của cụm `academic-service` (`:8001`) / `finance-api` (`:8002`) chưa sẵn sàng, 3 bài `@pytest.mark.live` sẽ **FAIL ngay lập tức** (`pytest.fail`) thay vì skip âm thầm — bảo đảm con số **100% PASS (41/41)** phản ánh đúng kiểm thử đầu-cuối thật trên 6 container.
+> **Lưu ý quan trọng:** Khi đặt `LIVE_E2E=1` (hoặc `REQUIRE_LIVE_STACK=1`), nếu bất kỳ container nào của cụm `academic-service` (`:8001`) / `finance-api` (`:8002`) chưa sẵn sàng, 3 bài `@pytest.mark.live` sẽ **FAIL ngay lập tức** (`pytest.fail`) thay vì skip âm thầm — bảo đảm con số **100% PASS (42/42)** phản ánh đúng kiểm thử đầu-cuối thật trên 6 container.

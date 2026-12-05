@@ -540,6 +540,121 @@ def test_monitor_export_csv_warning_headers_and_formula_injection_guard():
     assert rows[0]["amount"] == "-500000.00"
 
 
+def test_async_retry_attempt_mapped_and_max_retries_exceeded_counted_as_fail():
+    """J30 / G3-12: ASYNC rows use Finance latest.retry_attempt for retry_count and increment async_fail on max retries exceeded."""
+    now = datetime.now(timezone.utc)
+    exhausted_id = uuid4()
+    in_flight_id = uuid4()
+    rows = [
+        {
+            "request_id": exhausted_id,
+            "student_id": "B22RETRY3",
+            "student_name": "Transient Exhausted",
+            "semester": "2026-1",
+            "credits": 18,
+            "amount": Decimal("9900000.00"),
+            "mode": "ASYNC",
+            "status": "QUEUED",
+            "retry_count": 0,
+            "http_status_code": None,
+            "error_code": None,
+            "error_message": None,
+            "sent_at": now - timedelta(seconds=10),
+            "response_received_at": None,
+            "broker_confirmed_at": now - timedelta(seconds=10),
+            "api_response_time_ms": 5.0,
+        },
+        {
+            "request_id": in_flight_id,
+            "student_id": "B22RETRY1",
+            "student_name": "Transient In Flight",
+            "semester": "2026-1",
+            "credits": 18,
+            "amount": Decimal("9900000.00"),
+            "mode": "ASYNC",
+            "status": "QUEUED",
+            "retry_count": 0,
+            "http_status_code": None,
+            "error_code": None,
+            "error_message": None,
+            "sent_at": now - timedelta(seconds=2),
+            "response_received_at": None,
+            "broker_confirmed_at": now - timedelta(seconds=2),
+            "api_response_time_ms": 4.8,
+        },
+    ]
+    pool = _FakeAcademicPool(rows)
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        url = str(request.url)
+        if url.endswith("/health"):
+            return httpx.Response(200, json={"status": "healthy"})
+        if url.endswith("/api/config"):
+            return httpx.Response(
+                200,
+                json={
+                    "artificial_delay_ms": 300,
+                    "simulate_crash_before_ack": False,
+                    "idempotency_enabled": True,
+                    "simulate_transient_db_error": True,
+                },
+            )
+        if "/api/logs" in url:
+            return httpx.Response(
+                200,
+                json={
+                    "invoice_count": 0,
+                    "logs": [
+                        {
+                            "log_id": 10,
+                            "request_id": str(exhausted_id),
+                            "channel": "ASYNC",
+                            "redelivered": False,
+                            "retry_attempt": 3,
+                            "idempotency_enabled": True,
+                            "action_result": "TRANSIENT_RETRY",
+                            "error_detail": "max retries exceeded",
+                            "sent_at": "2026-12-05T01:00:00.000Z",
+                            "received_at": "2026-12-05T01:00:09.000Z",
+                            "processed_at": "2026-12-05T01:00:09.002Z",
+                            "queue_wait_time_ms": 9000.0,
+                            "processing_time_ms": 2.0,
+                            "e2e_latency_ms": 9002.0,
+                        },
+                        {
+                            "log_id": 11,
+                            "request_id": str(in_flight_id),
+                            "channel": "ASYNC",
+                            "redelivered": False,
+                            "retry_attempt": 1,
+                            "idempotency_enabled": True,
+                            "action_result": "TRANSIENT_RETRY",
+                            "error_detail": "simulated transient database error",
+                            "sent_at": "2026-12-05T01:00:08.000Z",
+                            "received_at": "2026-12-05T01:00:08.010Z",
+                            "processed_at": "2026-12-05T01:00:08.012Z",
+                            "queue_wait_time_ms": 10.0,
+                            "processing_time_ms": 2.0,
+                            "e2e_latency_ms": 12.0,
+                        },
+                    ],
+                },
+            )
+        return httpx.Response(200, json={"messages_ready": 0, "messages_unacknowledged": 0, "consumers": 1, "durable": True})
+
+    client = _make_test_client(pool, httpx.MockTransport(handler))
+    resp = client.get("/monitor/overview")
+    assert resp.status_code == 200
+    body = resp.json()
+
+    by_id = {tx["request_id"]: tx for tx in body["transactions"]}
+    assert by_id[str(exhausted_id)]["retry_count"] == 3
+    assert by_id[str(in_flight_id)]["retry_count"] == 1
+    assert body["summary"]["async_mode"]["total"] == 2
+    assert body["summary"]["async_mode"]["failed"] == 1
+    assert body["summary"]["async_mode"]["succeeded"] == 0
+
+
 # =============================================================================
 # 2. Live 6-Container E2E Tests (marked @pytest.mark.live; fail loudly if LIVE_E2E=1)
 # =============================================================================
