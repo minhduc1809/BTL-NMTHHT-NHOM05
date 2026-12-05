@@ -34,7 +34,7 @@ Bám sát yêu cầu chính thức của **Chủ đề 06 — So sánh tích h�
    - **Phương án 2 (Bất đồng bộ — Asynchronous):** `Academic` đóng gói thông điệp bền vững đẩy qua **RabbitMQ** (kèm *Publisher Confirms*) để tiến trình độc lập `Finance Consumer` tiêu thụ và xử lý (kèm *Manual ACK*, *Retry Queue*, *DLX/DLQ* và cơ chế bật/tắt *Idempotency*).
    - Thực nghiệm đối chứng khi `Finance` hoạt động bình thường, khi `Finance` tạm ngừng rồi khởi động lại, khi khởi động lại `RabbitMQ`, khi chịu tải đột biến, khi phát sinh thông điệp hỏng (*Poison Message*) và khi `Consumer` gặp sự cố trước bước xác nhận (`ACK`).
 3. **Sản phẩm và minh chứng định lượng cần đạt:**
-   - Lưu đầy đủ các mốc thời gian chuẩn UTC (độ chính xác mili-giây): thời điểm **gửi** (`sent_at`), **tiếp nhận** (`received_at`), **xử lý hoàn tất** (`processed_at`), cùng trạng thái phản hồi/thông điệp để tách bạch 4 chỉ số: *API Response Time*, *Queue Wait Time*, *Processing Time* và *End-to-End Latency*.
+   - Lưu đầy đủ 5 mốc thời gian chuẩn UTC (độ chính xác mili-giây): thời điểm **gửi** (`sent_at`), **nhận phản hồi HTTP** (`response_received_at` ở nhánh đồng bộ) hoặc **Broker xác nhận lưu hàng đợi** (`broker_confirmed_at` ở nhánh bất đồng bộ), **tiếp nhận xử lý** (`received_at`), **xử lý hoàn tất** (`processed_at`), cùng trạng thái phản hồi/thông điệp để tách bạch 4 chỉ số: *API Response Time*, *Queue Wait Time*, *Processing Time* và *End-to-End Latency*.
    - Minh họa trực quan yêu cầu vẫn tồn tại bền vững trong hàng đợi khi `Finance` gián đoạn ở phương án bất đồng bộ và được xử lý trọn vẹn sau khi khôi phục.
    - Thực nghiệm và thảo luận chuyên sâu hiện tượng **thông điệp được xử lý lặp** (*At-least-once delivery*), tác hại khi thiếu kiểm soát lũy đẳng và giải pháp ngăn chặn bằng bảng khóa `processed_requests`.
 
@@ -163,7 +163,7 @@ Nếu sử dụng `auto_ack = True`, Broker xóa thông điệp ngay lúc giao t
 - **Nhất quán cuối cùng (*Eventual Consistency*):** Ở nhánh Bất đồng bộ (RabbitMQ), giữa thời điểm `Academic` nhận `202 QUEUED` và thời điểm `Finance Consumer` hoàn tất ghi `finance_db` luôn tồn tại một khoảng trễ bằng tổng *Queue Wait Time* và *Processing Time*. Hai cơ sở dữ liệu tạm thời lệch trạng thái trong khoảng này và chỉ **hội tụ về cùng trạng thái** sau khi Consumer xử lý xong [2], [3].
 - **Thách thức lặp thông điệp và vai trò của *Idempotency*:** Do cơ chế *Manual ACK* cung cấp ngữ nghĩa *At-least-once delivery*, nếu Consumer đã `COMMIT` hóa đơn vào `finance_db` nhưng gặp sự cố trước khi kịp gửi `basic.ack()`, RabbitMQ sẽ giao lại đúng thông điệp đó (`redelivered = true`).
   - Nếu thiếu cơ chế kiểm soát lũy đẳng (*Idempotency*), hóa đơn học phí sẽ bị tạo **lặp 2 lần** cho cùng một `request_id`.
-  - Khi áp dụng **Idempotent Receiver** (sử dụng bảng khóa riêng `processed_requests` với khóa chính `request_id` trong cùng giao dịch ACID với `tuition_invoices`), lần xử lý lặp bị phát hiện bằng `INSERT ... ON CONFLICT DO NOTHING`, bỏ qua thao tác tạo hóa đơn trùng, ghi log `DUPLICATE_SKIPPED` và gửi `ACK` dọn sạch hàng đợi — nâng kết quả nghiệp vụ từ *At-least-once* lên hiệu quả **Exactly-once** [2], [3].
+  - Khi áp dụng **Idempotent Receiver** (sử dụng bảng khóa riêng `processed_requests` với khóa chính `request_id` trong cùng giao dịch ACID với `tuition_invoices` [6]), lần xử lý lặp bị phát hiện bằng `INSERT ... ON CONFLICT DO NOTHING`, bỏ qua thao tác tạo hóa đơn trùng, ghi log `DUPLICATE_SKIPPED` và gửi `ACK` dọn sạch hàng đợi — nâng kết quả nghiệp vụ từ *At-least-once* lên hiệu quả **Exactly-once** [2], [3].
 
 ### 2.4.5. Cơ chế xử lý lỗi (*Timeout*, *Retry*, *DLQ*, Chống *Crash-Loop* và *Broker Failure*)
 Một kiến trúc tích hợp hoàn chỉnh phải phân biệt rõ bản chất từng loại lỗi để áp dụng đúng chiến lược xử lý thay vì gộp chung một hướng:
@@ -171,8 +171,8 @@ Một kiến trúc tích hợp hoàn chỉnh phải phân biệt rõ bản chấ
 | Loại sự cố / Lỗi | Kênh áp dụng | Chiến lược xử lý chuẩn | Mục tiêu kỹ thuật |
 | :--- | :--- | :--- | :--- |
 | **Mất kết nối / Chậm phản hồi** | Đồng bộ (REST) | Timeout cố định (`3.0s`) + tùy chọn `sync_retry` (tối đa 2 lần cho lỗi mạng/5xx; không retry 4xx) | Tránh treo luồng vô hạn; đánh giá thực chứng giới hạn của Sync Retry khi downtime kéo dài. |
-| **Lỗi dữ liệu hỏng (*Poison Message*)** | Bất đồng bộ (MOM) | Validate thất bại (`amount <= 0`, thiếu `student_id`, JSON hỏng) → `nack(requeue=False)` đẩy thẳng qua `tuition.dlx` → `tuition.dlq` | Cách ly ngay bản tin hỏng, không thử lại vô ích và không làm tắc các học phí hợp lệ phía sau. |
-| **Lỗi hạ tầng tạm thời (*Transient Error*)** | Bất đồng bộ (MOM) | Đẩy sang `tuition.retry` (`TTL = 3000ms`, tăng `x-retry-count`), thử lại tối đa 3 lần rồi mới chuyển `tuition.dlq` | Cho hệ thống thời gian tự hồi phục sau lỗi DB bận thoáng qua mà không gây vòng lặp vô hạn. |
+| **Lỗi dữ liệu hỏng (*Poison Message*)** | Bất đồng bộ (MOM) | Validate thất bại (`amount <= 0`, `credits <= 0`, thiếu `student_id`, JSON hỏng) → `nack(requeue=False)` đẩy thẳng qua `tuition.dlx` → `tuition.dlq` | Cách ly ngay bản tin hỏng, không thử lại vô ích và không làm tắc các học phí hợp lệ phía sau. |
+| **Lỗi hạ tầng tạm thời (*Transient Error*)** | Bất đồng bộ (MOM) | Đẩy sang `tuition.retry` (`TTL = 3000ms`), đếm số lần hết hạn qua header `x-death` (`reason=expired`, `queue=tuition.retry`) của RabbitMQ tối đa 3 lần rồi mới chuyển `tuition.dlq` | Cho hệ thống thời gian tự hồi phục sau lỗi DB bận thoáng qua mà không gây vòng lặp vô hạn. |
 | **Crash trước ACK khi mô phỏng lặp** | Bất đồng bộ (MOM) | Chỉ kích hoạt thoát tiến trình (`os._exit(1)`) khi cờ bật **VÀ** `message.redelivered == False` | Tạo kịch bản giao lại trung thực nhưng ngăn Consumer rơi vào vòng lặp crash vô tận (*Crash-Loop*). |
 | **Chính RabbitMQ gián đoạn (*Broker Failure*)** | Bất đồng bộ (MOM) | Bật `Publisher Confirms` + `mandatory = True` → ghi `PUBLISH_FAILED` & trả `HTTP 503`; kết hợp `connect_robust` | Phát hiện điểm lỗi đơn (*Single Point of Failure*) làm cơ sở thảo luận *Transactional Outbox Pattern* ở Chương 5. |
 
@@ -195,11 +195,11 @@ Bảng 2.3 tổng hợp các điểm khác biệt cốt lõi giữa hai mô hìn
 
 ---
 
-## Tài liệu tham khảo (Chương 1 & 2)
+## Tài liệu tham khảo (Chương 1 & 2 — Chuẩn IEEE)
 
-1. G. Hohpe and B. Woolf, *Enterprise Integration Patterns: Designing, Building, and Deploying Messaging Solutions*. Boston, MA, USA: Addison-Wesley Professional, 2003.
-2. M. Kleppmann, *Designing Data-Intensive Applications: The Big Ideas Behind Reliable, Scalable, and Maintainable Systems*. Sebastopol, CA, USA: O'Reilly Media, 2017.
-3. C. Richardson, *Microservices Patterns: With examples in Java*. Shelter Island, NY, USA: Manning Publications, 2018.
-4. RabbitMQ Official Documentation, *AMQP 0-9-1 Model Explained & Reliability Guide (Confirms, Acknowledgements, Persistence)*. [Online]. Available: https://www.rabbitmq.com/docs
-5. R. T. Fielding, *Architectural Styles and the Design of Network-based Software Architectures*, Ph.D. dissertation, Dept. Inf. Comput. Sci., Univ. of California, Irvine, CA, USA, 2000.
-6. P. A. Bernstein and E. Newcomer, *Principles of Transaction Processing*, 2nd ed. Burlington, MA, USA: Morgan Kaufmann, 2009.
+- `[1]` G. Hohpe and B. Woolf, *Enterprise Integration Patterns: Designing, Building, and Deploying Messaging Solutions*. Boston, MA, USA: Addison-Wesley Professional, 2003.
+- `[2]` M. Kleppmann, *Designing Data-Intensive Applications: The Big Ideas Behind Reliable, Scalable, and Maintainable Systems*. Sebastopol, CA, USA: O'Reilly Media, 2017.
+- `[3]` C. Richardson, *Microservices Patterns: With examples in Java*. Shelter Island, NY, USA: Manning Publications, 2018.
+- `[4]` RabbitMQ Official Documentation, *AMQP 0-9-1 Model Explained & Reliability Guide (Confirms, Acknowledgements, Persistence)*. [Online]. Available: https://www.rabbitmq.com/docs
+- `[5]` R. T. Fielding, *Architectural Styles and the Design of Network-based Software Architectures*, Ph.D. dissertation, Dept. Inf. Comput. Sci., Univ. of California, Irvine, CA, USA, 2000.
+- `[6]` P. A. Bernstein and E. Newcomer, *Principles of Transaction Processing*, 2nd ed. Burlington, MA, USA: Morgan Kaufmann, 2009.

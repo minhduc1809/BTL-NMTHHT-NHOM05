@@ -9,16 +9,18 @@
 # =============================================================================
 
 set -euo pipefail
+# Prevent Git Bash / MSYS2 on Windows from converting POSIX-looking arguments
+export MSYS_NO_PATHCONV=1
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 cd "${REPO_ROOT}"
 
-# Load .env if present (defaults match .env.example & docker-compose.yml)
+# Load .env if present (strip CR so Windows CRLF .env files never pollute vars)
 if [[ -f ".env" ]]; then
   set -a
-  # shellcheck disable=SC1091
-  source ".env"
+  # shellcheck disable=SC1090
+  source <(tr -d '\r' < ".env")
   set +a
 fi
 
@@ -114,11 +116,7 @@ while true; do
   all_ready=1
   for c in "${CONTAINERS[@]}"; do
     IFS='|' read -r status health <<< "$(get_container_state "$c")"
-    if [[ "$status" != "running" ]]; then
-      all_ready=0
-      break
-    fi
-    if [[ "$health" != "none" && "$health" != "healthy" ]]; then
+    if [[ "$status" != "running" || "$health" != "healthy" ]]; then
       all_ready=0
       break
     fi
@@ -136,14 +134,10 @@ done
 
 for c in "${CONTAINERS[@]}"; do
   IFS='|' read -r status health <<< "$(get_container_state "$c")"
-  if [[ "$status" == "running" && ( "$health" == "healthy" || "$health" == "none" ) ]]; then
-    if [[ "$health" == "healthy" ]]; then
-      pass "Container ${c}: running (healthy)"
-    else
-      pass "Container ${c}: running (no Docker healthcheck — verified via consumer count below)"
-    fi
+  if [[ "$status" == "running" && "$health" == "healthy" ]]; then
+    pass "Container ${c}: running (healthy)"
   else
-    fail "Container ${c}: status=${status}, health=${health}"
+    fail "Container ${c}: status=${status}, health=${health} (expected running/healthy)"
   fi
 done
 
@@ -192,12 +186,24 @@ for q in "tuition.queue" "tuition.retry" "tuition.dlq"; do
   fi
 done
 
-consumer_count="$(curl -fsS -u "${RMQ_USER}:${RMQ_PASS}" "http://127.0.0.1:${RMQ_MGMT_PORT}/api/queues/%2F/tuition.queue" 2>/dev/null \
-  | grep -o '"consumers":[0-9]*' | head -n1 | cut -d: -f2 || echo "0")"
+# RabbitMQ Management stats refresh every few seconds right after --up; retry up to 15s
+consumer_count="0"
+consumer_deadline=$(( $(date +%s) + 15 ))
+while true; do
+  consumer_count="$(curl -fsS -u "${RMQ_USER}:${RMQ_PASS}" "http://127.0.0.1:${RMQ_MGMT_PORT}/api/queues/%2F/tuition.queue" 2>/dev/null \
+    | grep -o '"consumers":[0-9]*' | head -n1 | cut -d: -f2 || echo "0")"
+  if [[ "${consumer_count:-0}" -ge 1 ]]; then
+    break
+  fi
+  if [[ $(date +%s) -ge "$consumer_deadline" ]]; then
+    break
+  fi
+  sleep 1
+done
 if [[ "${consumer_count:-0}" -ge 1 ]]; then
   pass "finance-consumer actively consuming tuition.queue (consumers=${consumer_count})"
 else
-  fail "No active consumer connected to tuition.queue (consumers=${consumer_count:-0})"
+  fail "No active consumer connected to tuition.queue after 15s (consumers=${consumer_count:-0})"
 fi
 
 # 4. Verify Host HTTP health endpoints & internal btl_net connectivity

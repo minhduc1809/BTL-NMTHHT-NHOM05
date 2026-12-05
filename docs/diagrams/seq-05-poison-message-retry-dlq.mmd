@@ -9,26 +9,26 @@ sequenceDiagram
 
     Note over Academic,DLQ: Nhánh A (Kịch bản 7 — CHK-05) — Poison Message đẩy thẳng sang DLQ
 
-    Academic->>Ex: publish (rk=tuition.created, amount=-500000 hoặc thiếu student_id)
+    Academic->>Ex: publish (rk=tuition.created, amount=-500000 / credits<=0 / thiếu student_id)
     Ex->>MainQ: Route vào tuition.queue
     MainQ->>+Consumer: basic.deliver (Poison payload)
-    Note over Consumer: Validate thất bại<br/>(amount <= 0 / student_id rỗng / JSON hỏng)<br/>Ghi log VALIDATION_REJECTED
+    Note over Consumer: Validate thất bại<br/>(amount <= 0 / credits <= 0 / student_id rỗng / JSON hỏng)<br/>Ghi log VALIDATION_REJECTED
     Consumer->>-MainQ: basic.nack(requeue=False)
     MainQ->>DLQ: Dead-letter qua tuition.dlx (rk=tuition.dead)
     Note over DLQ: tuition.dlq tăng Ready (cách ly lỗi)<br/>5 tin hợp lệ kế tiếp trong tuition.queue vẫn chạy bình thường
 
     Note over Academic,DLQ: Nhánh B (CHK-11) — Lỗi tạm thời (DB bận giả lập) thử lại tối đa 3 lần
 
-    MainQ->>+Consumer: basic.deliver (simulate_transient_db_error=True, đọc x-retry-count)
-    alt x-retry-count < 3 (Chưa quá ngưỡng thử lại)
-        Consumer->>Ex: Tái publish (rk=tuition.retry, header x-retry-count + 1)
+    MainQ->>+Consumer: basic.deliver (đọc header x-death: reason=expired, queue=tuition.retry)
+    alt count(x-death) < 3 (Chưa quá ngưỡng thử lại)
+        Consumer->>Ex: Tái publish (rk=tuition.retry, giữ headers, mandatory=True + Confirms)
         Ex->>RetryQ: Lưu vào tuition.retry (TTL=3000ms)
-        Consumer->>MainQ: basic.ack() (xác nhận tin gốc đã chuyển nhánh retry)
-        Note over RetryQ: Hết 3 giây TTL -> tự dead-letter<br/>(gắn header x-death, rk=tuition.created)
-        RetryQ->>Ex: Dead-letter về tuition.exchange
+        Consumer->>MainQ: basic.ack() + ghi log TRANSIENT_RETRY (chỉ ACK sau khi Broker confirm)
+        Note over RetryQ: Hết 3 giây TTL -> tự dead-letter<br/>(RabbitMQ tự tăng count trong x-death: reason=expired, queue=tuition.retry)
+        RetryQ->>Ex: Dead-letter về tuition.exchange (rk=tuition.created)
         Ex->>MainQ: Quay lại tuition.queue để xử lý lại
-    else x-retry-count >= 3 (Quá 3 lần thử lại)
-        Note over Consumer: Ghi log TRANSIENT_ERROR_RETRY (max retries exceeded)
+    else count(x-death) >= 3 (Quá 3 lần thử lại)
+        Note over Consumer: Ghi log TRANSIENT_RETRY (max retries exceeded)
         Consumer->>-MainQ: basic.nack(requeue=False)
         MainQ->>DLQ: Dead-letter qua tuition.dlx -> tuition.dlq (cách ly)
     end
